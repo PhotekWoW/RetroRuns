@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 local ADDON_NAME = "RetroRuns"
-local VERSION    = "3.5.5"
+local VERSION    = "3.6.0"
 
 -------------------------------------------------------------------------------
 -- Namespace
@@ -2977,6 +2977,7 @@ function RR:HandleLocationChange()
     -- world, battlegrounds, scenarios, garrisons -- unloads.
     if (info.instanceType ~= "raid" and info.instanceType ~= "party")
         or self:IsGarrisonInstance(info.instanceID) then
+        self:TouchInstanceOnLeave()
         self:ApplyPendingInstanceGeneration()
         self:ClearEnteredWing()
         self.currentRaid                 = nil
@@ -4217,6 +4218,7 @@ RR.frame:SetScript("OnEvent", function(_, event, ...)
         -- Fires on camp, exit and /reload alike, just before SavedVariables
         -- write out -- the one moment the logout spot can be stamped.
         if RR.StampLastSeen then RR:StampLastSeen() end
+        if RR.TouchInstanceOnLeave then RR:TouchInstanceOnLeave() end
 
     elseif event == "SCENARIO_CRITERIA_UPDATE" then
         -- A scenario objective changed state. Scenario triggers are state
@@ -4418,10 +4420,12 @@ RR.frame:SetScript("OnEvent", function(_, event, ...)
         end
 
     elseif event == "ENCOUNTER_STATE_CHANGED" then
-        -- The client's own encounter-in-progress flag, logged for the diag.
+        -- The client's own encounter-in-progress flag: logged for the diag,
+        -- and a false lifts the travel freeze.
         local inProgress = ...
         if issecretvalue and issecretvalue(inProgress) then inProgress = "(secret)" end
         RR:ZoneLog(("ENCOUNTER_STATE_CHANGED: inProgress=%s"):format(tostring(inProgress)))
+        RR:OnEncounterStateChanged(inProgress)
 
     elseif event == "ADDON_RESTRICTION_STATE_CHANGED" then
         -- Which addon restrictions the client applies, and when, for the diag.

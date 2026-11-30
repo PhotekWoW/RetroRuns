@@ -23,7 +23,7 @@ local CONTENT_X, SUB_INDENT = 24, 12
 local LINE_GAP, SECTION_GAP = 3, 12
 local SECTION_ICON, ROW_ICON, REP_MARK = 18, 16, 14
 local NAMES_MAX, ICONS_PER_ROW, ICON_ROWS = 5, 10, 2
-local ICON_SIZE, ICON_GAP = 22, 4
+local ICON_SIZE, ICON_GAP, ICON_GRID_BOTTOM = 22, 4, 10
 local BAR_WIDTH, BAR_HEIGHT, GAIN_WIDTH = 110, 14, 54
 -- Values right-align to one column: the reputation gains', left of the bars.
 local VALUE_INSET = BAR_WIDTH + 6
@@ -570,7 +570,8 @@ local function AddIconGrid(items)
         end
     end
     local rowsUsed = math.ceil(slots / ICONS_PER_ROW)
-    cursor = cursor - rowsUsed * (ICON_SIZE + ICON_GAP) + ICON_GAP - LINE_GAP
+    -- A wider gap under the icons than under a text line.
+    cursor = cursor - rowsUsed * (ICON_SIZE + ICON_GAP) + ICON_GAP - ICON_GRID_BOTTOM
 end
 
 -- Missing and shared counts over looks, optionally leaving out every look

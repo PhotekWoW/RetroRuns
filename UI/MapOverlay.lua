@@ -927,6 +927,8 @@ local GLOBAL_POI_TEXTURES = {
     pet       = "Interface\\Icons\\INV_Frog2_Teal",
     -- An NPC to talk to; route POIs take it too.
     talk      = "Interface\\GossipFrame\\GossipGossipIcon",
+    -- A door that may be the open one this run (Waycrest Manor).
+    door      = "Interface\\AddOns\\RetroRuns\\Media\\Icons\\DoorIcon",
 }
 -- Tint per kind, multiplied over the texture. Blizzard's skull is white,
 -- so a multiply lands on the exact color asked for. Untinted kinds draw
@@ -1248,10 +1250,11 @@ end
 function overlay:DrawSegmentsForMap(mapID)
     -- A completed route draws nothing.
     if RR.IsActiveRouteComplete and RR:IsActiveRouteComplete() then return end
-    -- Nor does one whose layout the map has yet to show.
-    if RR.IsDetectingLayout and RR:IsDetectingLayout() then return end
-
+    -- Nor does one whose layout the map has yet to show, beyond its way in.
     local step = RR.state.activeStep
+    if RR.IsDetectingLayout and RR:IsDetectingLayout() then
+        step = RR:LayoutStartStep()
+    end
     if not step then return end
 
     local segments = RR:PickLineSegs(step, mapID) or {}

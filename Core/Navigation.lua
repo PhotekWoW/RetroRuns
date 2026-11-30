@@ -1453,6 +1453,19 @@ function RR:LayoutForVariant(raid, variant)
     return nil
 end
 
+-- The way in shown while the layout is unread, as a step with no boss so
+-- the panel and map draw it like any other. Nil without a layoutStart.
+function RR:LayoutStartStep()
+    local start = self.currentRaid and self.currentRaid.layoutStart
+    if not start then return nil end
+    local cached = self.layoutStartStep
+    if not (cached and cached.segments[1] == start) then
+        cached = { step = 0, priority = 0, segments = { start } }
+        self.layoutStartStep = cached
+    end
+    return cached
+end
+
 -- The words for an instance's second route: SKIP by default, or the kind
 -- its data names (Dire Maul's Tribute run).
 function RR:SkipRouteText(raid)
@@ -1693,6 +1706,15 @@ function RR:OnActiveStepChanged(prevStep, newStep)
 
     if newStep then
         self:SeedProgress(newStep)
+    end
+end
+
+-- The client's own encounter flag going false also ends the fight.
+function RR:OnEncounterStateChanged(inProgress)
+    if inProgress ~= false or not self.state.inEncounter then return end
+    self.state.inEncounter = false
+    if self.ZoneLog then
+        self:ZoneLog("encounter freeze released: client reports no encounter")
     end
 end
 

@@ -2,6 +2,20 @@
 
 All notable changes to RetroRuns are documented here.
 
+## [3.6.0] - 2026-11-29
+
+### Added
+- **Started Battle for Azeroth (BfA) Dungeons!** Waycrest Manor first. The game randomizes the route in this dungeon for each lockout. We have route detection built in.
+
+### Changed
+- **Loot toasts give every item name the same size and line it up beside the icon**, so a stack of toasts reads as a list.
+- **The End of Run Summary leaves more room under the appearance icons.**
+
+### Fixed
+- **Expanding the panel from the minimized bar while a dungeon is still finding its route no longer squashes the frame.**
+- **The Instance Limit count keeps each instance until an hour after you leave it**, the way the game counts, so it no longer reads 9 while the game turns you away at 10.
+- **Leaving an instance in the middle of a boss fight no longer leaves the Traveling note stuck on that fight.**
+
 ## [3.5.5] - 2026-11-26
 
 ### Added

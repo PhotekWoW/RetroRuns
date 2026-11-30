@@ -164,9 +164,11 @@ local TEXT_BAND_TOP        = 37
 local TEXT_BAND_BOTTOM     = 91
 local HEADER_NAME_GAP      = 3
 local HEADER_FONT_SIZE     = 14
--- Name sizes tried largest first on one line; a longer name wraps at the last.
-local NAME_FONT_SIZES      = { 24, 22, 20, 18 }
-local NAME_WRAP_SIZE       = 17
+-- Every name takes one size; a long one wraps to a second line.
+local NAME_FONT_SIZE       = 18
+-- Header ornament: gap from the text to the gem, and the gem's size.
+local HEADER_GEM_GAP       = 5
+local HEADER_GEM_SIZE      = 5
 -- Special loot sparkles: the frame's six rail gems in frame units, clockwise
 -- from the top left; the twinkle's size, stagger, and repeat period.
 local SPARKLE_GEMS = {
@@ -197,7 +199,7 @@ local HINT_FONT_SIZE = 19
 local function ApplyToastFonts(toastFrame)
     local bodyFont = RR:GetBodyFont()
     for fontString, size in pairs({ [toastFrame.header] = HEADER_FONT_SIZE,
-                                    [toastFrame.itemNameText] = NAME_FONT_SIZES[1],
+                                    [toastFrame.itemNameText] = NAME_FONT_SIZE,
                                     [toastFrame.hint or false] = HINT_FONT_SIZE }) do
         if fontString then
             local flags = (fontString == toastFrame.hint) and "OUTLINE" or ""
@@ -288,37 +290,32 @@ local function ConstructToastFrame(parent)
     toastFrame.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 
     -- Header: green category label ("NEW APPEARANCE", "SPECIAL LOOT"),
-    -- centered over the name; LayoutToastText places the pair.
+    -- left-aligned beside the icon; LayoutToastText places the pair.
     toastFrame.header = toastFrame:CreateFontString(nil, "OVERLAY")
-    toastFrame.header:SetJustifyH("CENTER")
+    toastFrame.header:SetJustifyH("LEFT")
     toastFrame.header:SetTextColor(0.49, 0.99, 0.0)  -- C_LABEL green
 
-    -- A pink rule and a gem either side of the header, sized to its text.
-    for side = 1, 2 do
-        local gem = toastFrame:CreateTexture(nil, "ARTWORK")
-        gem:SetTexture("Interface\\AddOns\\RetroRuns\\Media\\Panel\\divider-gem")
-        gem:SetSize(5, 5)
-        local rule = toastFrame:CreateTexture(nil, "ARTWORK")
-        rule:SetTexture("Interface\\AddOns\\RetroRuns\\Media\\Panel\\divider-line")
-        rule:SetVertexColor(C_PINK[1], C_PINK[2], C_PINK[3], 0.85)
-        rule:SetSize(40, 3)
-        rule:SetTexelSnappingBias(0)
-        rule:SetSnapToPixelGrid(false)
-        if side == 1 then
-            gem:SetPoint("RIGHT", toastFrame.header, "LEFT", -5, 0)
-            rule:SetPoint("RIGHT", gem, "LEFT", 1, 0)
-        else
-            gem:SetPoint("LEFT", toastFrame.header, "RIGHT", 5, 0)
-            rule:SetPoint("LEFT", gem, "RIGHT", -1, 0)
-        end
-    end
+    -- A gem after the header and a pink rule from it to the panel's right
+    -- side; LayoutToastText sizes the rule to the header's width.
+    local gem = toastFrame:CreateTexture(nil, "ARTWORK")
+    gem:SetTexture("Interface\\AddOns\\RetroRuns\\Media\\Panel\\divider-gem")
+    gem:SetSize(HEADER_GEM_SIZE, HEADER_GEM_SIZE)
+    gem:SetPoint("LEFT", toastFrame.header, "RIGHT", HEADER_GEM_GAP, 0)
+    local rule = toastFrame:CreateTexture(nil, "ARTWORK")
+    rule:SetTexture("Interface\\AddOns\\RetroRuns\\Media\\Panel\\divider-line")
+    rule:SetVertexColor(C_PINK[1], C_PINK[2], C_PINK[3], 0.85)
+    rule:SetSize(40, 3)
+    rule:SetTexelSnappingBias(0)
+    rule:SetSnapToPixelGrid(false)
+    rule:SetPoint("LEFT", gem, "RIGHT", -1, 0)
+    toastFrame.headerRule = rule
 
-    -- Body: item name, quality-colored, centered under the header. Wraps to a
-    -- second line, capped at 2.
+    -- Body: item name, quality-colored, left-aligned under the header. Wraps
+    -- to a second line, capped at 2.
     toastFrame.itemNameText = toastFrame:CreateFontString(nil, "OVERLAY")
-    toastFrame.itemNameText:SetPoint("TOP", toastFrame.header, "BOTTOM", 0, -HEADER_NAME_GAP)
+    toastFrame.itemNameText:SetPoint("TOPLEFT", toastFrame.header, "BOTTOMLEFT", 0, -HEADER_NAME_GAP)
     toastFrame.itemNameText:SetWidth(TEXT_PANEL_RIGHT - TEXT_PANEL_LEFT)
-    toastFrame.itemNameText:SetJustifyH("CENTER")
+    toastFrame.itemNameText:SetJustifyH("LEFT")
     toastFrame.itemNameText:SetJustifyV("TOP")
     toastFrame.itemNameText:SetWordWrap(true)
     if toastFrame.itemNameText.SetMaxLines then toastFrame.itemNameText:SetMaxLines(2) end
@@ -1258,29 +1255,25 @@ local function StartFade(toastFrame)
     end
 end
 
--- Sizes the name and centers it with the header as one block between the
--- art's center gems. Runs whenever either text changes. The name takes the
--- largest size that fits one line; one too long even then wraps to two.
+-- Sizes the name and places it with the header as one block, left-aligned
+-- beside the icon and centered between the art's center gems. Runs whenever
+-- either text changes.
 local function LayoutToastText(toastFrame)
     local name = toastFrame.itemNameText
-    local bodyFont = RR:GetBodyFont()
-    local fitted = false
-    for _, size in ipairs(NAME_FONT_SIZES) do
-        RR.SafeSetFont(name, bodyFont, size, "")
-        if name:GetUnboundedStringWidth() <= TEXT_PANEL_RIGHT - TEXT_PANEL_LEFT then
-            fitted = true
-            break
-        end
-    end
-    if not fitted then RR.SafeSetFont(name, bodyFont, NAME_WRAP_SIZE, "") end
+    RR.SafeSetFont(name, RR:GetBodyFont(), NAME_FONT_SIZE, "")
 
-    local blockHeight = toastFrame.header:GetStringHeight() + HEADER_NAME_GAP
+    local header = toastFrame.header
+    local blockHeight = header:GetStringHeight() + HEADER_NAME_GAP
         + name:GetStringHeight()
     local top = math.max(TEXT_BAND_TOP,
         (TEXT_BAND_TOP + TEXT_BAND_BOTTOM - blockHeight) / 2)
-    toastFrame.header:ClearAllPoints()
-    toastFrame.header:SetPoint("TOP", toastFrame, "TOPLEFT",
-        (TEXT_PANEL_LEFT + TEXT_PANEL_RIGHT) / 2, -top)
+    header:ClearAllPoints()
+    header:SetPoint("TOPLEFT", toastFrame, "TOPLEFT", TEXT_PANEL_LEFT, -top)
+
+    -- The rule runs from the gem to the text panel's right side.
+    local ruleWidth = TEXT_PANEL_RIGHT - TEXT_PANEL_LEFT - header:GetStringWidth()
+        - HEADER_GEM_GAP - HEADER_GEM_SIZE + 1
+    toastFrame.headerRule:SetWidth(math.max(1, ruleWidth))
 end
 
 -- Apply item content (icon, name, quality, banner, glow) to a frame from a

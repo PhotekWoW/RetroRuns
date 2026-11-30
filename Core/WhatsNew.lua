@@ -26,6 +26,33 @@
 local RR = RetroRuns
 RR.WhatsNew = {
 {
+    version  = "3.6.0",
+    date     = "2026-11-29",
+    sections = {
+        {
+            heading = "Added",
+            bullets = {
+                "**Started Battle for Azeroth (BfA) Dungeons!** Waycrest Manor first. The game randomizes the route in this dungeon for each lockout. We have route detection built in.",
+            },
+        },
+        {
+            heading = "Changed",
+            bullets = {
+                "**Loot toasts give every item name the same size and line it up beside the icon**, so a stack of toasts reads as a list.",
+                "**The End of Run Summary leaves more room under the appearance icons.**",
+            },
+        },
+        {
+            heading = "Fixed",
+            bullets = {
+                "**Expanding the panel from the minimized bar while a dungeon is still finding its route no longer squashes the frame.**",
+                "**The Instance Limit count keeps each instance until an hour after you leave it**, the way the game counts, so it no longer reads 9 while the game turns you away at 10.",
+                "**Leaving an instance in the middle of a boss fight no longer leaves the Traveling note stuck on that fight.**",
+            },
+        },
+    },
+},
+{
     version  = "3.5.5",
     date     = "2026-11-26",
     sections = {
@@ -137,33 +164,6 @@ RR.WhatsNew = {
             bullets = {
                 "**The Emerald Nightmare's entrance marker sits on the real entrance**, about 33 yards from where it was.",
                 "**Text in translated clients stays inside its window:** the load dialog, the Settings pages, the transmog browser and the Achievements window no longer overlap or run out of their frames, and the transmog dropdowns size to their menus.",
-            },
-        },
-    },
-},
-{
-    version  = "3.5.1",
-    date     = "2026-11-04",
-    sections = {
-        {
-            heading = "Added",
-            bullets = {
-                "**Four more Legion dungeons are routed:** Seat of the Triumvirate, Cathedral of Eternal Night, Assault on Violet Hold and Eye of Azshara.",
-                "**The End of Run Summary remembers your characters' reputations.** Each login records reputations tied to dungeons/raids. This information is used to show you which of your characters has the highest reputation for a given instance, in case grinding reputation is your goal.",
-                "**The End of Run Summary shows your best time and the gold you looted.**",
-            },
-        },
-        {
-            heading = "Changed",
-            bullets = {
-                "**The End of Run Summary no longer shows how many times you've cleared an instance.** The data offered through Statistics was flimsy at best, and completely wrong in many cases. May revisit in the future if Blizzard ever cleans up Statistics!",
-            },
-        },
-        {
-            heading = "Fixed",
-            bullets = {
-                "**Chat lines show their own colors after the RR: prefix** instead of picking up its cyan, so the Toaster's \"Loot:\" reads green again.",
-                "**Short map marker tooltips fit their text** instead of stretching it across a wide blank gap.",
             },
         },
     },

@@ -3576,11 +3576,7 @@ do
     instanceLimit:SetScript("OnEnter", function() instanceLimit.label:SetTextColor(0.95, 0.95, 0.95) end)
     instanceLimit:SetScript("OnLeave", function() instanceLimit.label:SetTextColor(0.62, 0.62, 0.62) end)
     instanceLimit:SetScript("OnClick", function()
-        local inCombat = InCombatLockdown and InCombatLockdown()
         if UI.OpenSettingsToPicker then UI.OpenSettingsToPicker() end
-        -- Logged for /rr diag: the click landed, and whether settings opened.
-        RR:ZoneLog(("footer Instance Limit click: combat=%s settingsShown=%s"):format(
-            tostring(inCombat), tostring(SettingsPanel and SettingsPanel:IsShown())))
     end)
     instanceLimit:Hide()
 end
@@ -4183,7 +4179,8 @@ local function ApplyTitleLayoutForState(minimized)
                 * (completeBanner and UI.RR_TITLE_BANNER_SCALE or RR_TITLE_TAB_SCALE))
             panel.titleRaidName:Show()
 
-            panel.titleMinNote:SetText(detecting
+            -- A way in carries its own minNote while the layout is read.
+            panel.titleMinNote:SetText((detecting and not RR:LayoutStartStep())
                 and UI.DetectingRouteText(panel.titleMinNote) or minNote)
             panel.titleMinNote:Show()
         else
@@ -4325,7 +4322,7 @@ function UI.ApplyMinimizedState()
     -- The detecting dots follow whichever line carries the text.
     local detecting = RR.IsDetectingLayout and RR:IsDetectingLayout()
     UI.SetDetectDots(panel.next, detecting and not minimized)
-    UI.SetDetectDots(panel.titleMinNote, detecting and minimized)
+    UI.SetDetectDots(panel.titleMinNote, detecting and minimized and not RR:LayoutStartStep())
     UI.RefreshMountStatus()
     ApplyBorderArtForState(minimized)
     if UI.ScaleGrips then UI.ScaleGrips.Refresh(panel) end
@@ -4455,6 +4452,11 @@ function UI.AutoSize()
         hasContent = true
     end
 
+    -- (d) A route still reading its layout: no list, but the full panel
+    -- around its note and the action row.
+    local detecting = RR.IsDetectingLayout and RR:IsDetectingLayout()
+    if detecting then hasContent = true end
+
     -- Skip the panel resize/re-anchor entirely while the panel is being
     -- dragged (see the OnDragStart note) or minimized; the drag-stop
     -- handler and ApplyMinimizedState re-run the layout pass. The
@@ -4465,7 +4467,7 @@ function UI.AutoSize()
         -- idle mode. Measured from LEGEND_BOTTOM_OFFSET, not the button-row
         -- top -- the gap between them is what the list would overlap into.
         local buttonsTopFromBottom = BUTTON_Y + BUTTON_H  -- BUTTON_Y includes frame inset
-        local isInRaidMode         = #panel.progressListLines > 0
+        local isInRaidMode         = #panel.progressListLines > 0 or detecting
         local footerReserve
         if summaryShown then
             footerReserve = buttonsTopFromBottom + 12
@@ -5049,7 +5051,7 @@ local function BuildTravelText(step)
         end
         local note = RR:ResolveSegNote(seg, "note")
         if note then
-            return prefix .. UI.ApplySkipToken(HighlightNames(note), step)
+            return prefix .. UI.FillNoteGlyphs(UI.ApplySkipToken(HighlightNames(note), step))
                 .. UI.ClueBlock(seg) .. UI.SummonPieceReminder()
         end
         if step.travelText then
@@ -7473,10 +7475,11 @@ function UI.ItemLinkFor(itemID)
     return ("|cffa335ee[%s]|r"):format(C_Item.GetItemInfo(itemID) or RR.L["(item)"])
 end
 
--- A raid note's glyph tokens: {dot} as a gray progress dot, and {pad} as a
--- dot-width blank (a transparent corner of the dot texture) so the words
--- start in one column on every line.
+-- A note's glyph tokens: {dot} as a gray progress dot, {pad} as a dot-width
+-- blank (a transparent corner of the dot texture) so the words start in one
+-- column on every line, and {bullet} as the panel's list bullet.
 function UI.FillNoteGlyphs(text)
+    text = text:gsub("{bullet}", UI.LIST_BULLET)
     text = text:gsub("{dot}", UI.ProgressDotGlyph(DOT_INACTIVE))
     return (text:gsub("{pad}",
         "|TInterface\\AddOns\\RetroRuns\\Media\\Icons\\StatusDot:10:10:0:0:64:64:0:2:0:2|t"))
@@ -13933,13 +13936,20 @@ function UI.Update()
             ReleaseProgressListLines()
             panel.listHeader:SetText("")
         elseif step and RR:IsDetectingLayout() then
-            -- The run's layout is not on the map yet: say so, draw no route.
+            -- The run's layout is not on the map yet: say so, draw no route
+            -- but the way in, when the instance has one.
             panel.next:SetText(UI.DetectingRouteText(panel.next))
             UI.ClearRunNotes()
             UI.ClearEncounterBlock()
+            local startStep = RR:LayoutStartStep()
+            if startStep then panel.travel:SetText(BuildTravelText(startStep)) end
             UI.ReleaseIdleListWidgets()
             ReleaseProgressListLines()
             panel.listHeader:SetText("")
+            -- The empty list sits under the note, not the hidden boss block.
+            panel.listHeader:ClearAllPoints()
+            panel.listHeader:SetPoint("TOPLEFT", panel.travel, "BOTTOMLEFT",
+                0, -UI.PANEL_SECTION_GAP)
         elseif step then
             local boss = RR:GetPanelBoss(step)
             -- Re-show the boss-encounter and transmog wrappers in case

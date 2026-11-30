@@ -999,10 +999,10 @@ end
 -- keyed by character, instance and difficulty plus a generation counter
 -- that advances on every reset. Walking back into a still-living
 -- instance touches its existing entry; only a reset (or a genuinely new
--- spawn) opens a new one. A slot ages out an hour after it was opened,
--- since the game counts instance ids from the moment each is granted.
--- The count is approximate and errs toward counting, which warns early
--- rather than late.
+-- spawn) opens a new one. A slot ages out an hour after the player was last
+-- inside it, so leaving touches it too, and the slot the player stands in
+-- never ages. The count is approximate and errs toward counting, which
+-- warns early rather than late.
 local INSTANCE_HISTORY_LIMIT  = 10
 local INSTANCE_HISTORY_WINDOW = 60 * 60
 -- How long an empty non-saved instance is assumed to survive before the
@@ -1066,12 +1066,22 @@ function RR:TrackInstanceEntry(info)
             :format(liveCount, spawnKey))
     end
     RetroRunsDB.instanceLastSpawn[instanceKey] = lastKey
+    self.state.instanceSlotKey = lastKey
     entry.last = now
     -- The class colors the character's name in the settings list.
     if UnitClass then
         local _, classToken = UnitClass("player")
         entry.class = classToken
     end
+end
+
+-- Leaving an instance, or logging out inside one, stamps its slot.
+function RR:TouchInstanceOnLeave()
+    local key = self.state.instanceSlotKey
+    self.state.instanceSlotKey = nil
+    local entry = key and RetroRunsDB and RetroRunsDB.instanceHistory
+        and RetroRunsDB.instanceHistory[key]
+    if entry then entry.last = time() end
 end
 
 -- The hourly book as lines for the diagnostic: every live slot with its
@@ -1129,26 +1139,32 @@ function RR:GetInstanceUseCount()
     local history = RetroRunsDB and RetroRunsDB.instanceHistory
     if not history then return 0, nil, INSTANCE_HISTORY_LIMIT end
     local now = time()
-    local liveCount, oldestOpened = 0, nil
+    local liveCount, oldestUse = 0, nil
     for key, entry in pairs(history) do
-        local opened = entry.create or entry.last or 0
-        if now > opened + INSTANCE_HISTORY_WINDOW then
+        local lastUsed = self:InstanceSlotLastUsed(key, entry, now)
+        if now > lastUsed + INSTANCE_HISTORY_WINDOW then
             history[key] = nil
         else
             liveCount = liveCount + 1
-            if not oldestOpened or opened < oldestOpened then
-                oldestOpened = opened
+            if not oldestUse or lastUsed < oldestUse then
+                oldestUse = lastUsed
             end
         end
     end
-    local secondsUntilFree = oldestOpened
-        and (oldestOpened + INSTANCE_HISTORY_WINDOW - now) or nil
+    local secondsUntilFree = oldestUse
+        and (oldestUse + INSTANCE_HISTORY_WINDOW - now) or nil
     return liveCount, secondsUntilFree, INSTANCE_HISTORY_LIMIT
 end
 
--- Every live slot, oldest first: who opened it and their class, which
--- instance and difficulty, and seconds until it frees. Read back from the
--- slot key.
+-- When a slot was last in use: now for the one the player stands in.
+function RR:InstanceSlotLastUsed(key, entry, now)
+    if key == self.state.instanceSlotKey then return now end
+    return entry.last or entry.create or 0
+end
+
+-- Every live slot, soonest to free first: who opened it and their class,
+-- which instance and difficulty, and seconds until it frees. Read back from
+-- the slot key.
 function RR:GetInstanceUseEntries()
     self:GetInstanceUseCount()
     local history = RetroRunsDB and RetroRunsDB.instanceHistory
@@ -1163,17 +1179,21 @@ function RR:GetInstanceUseEntries()
     end
     for key, entry in pairs(history) do
         local player, instanceID, difficultyID = key:match("^(.+):([^:]+):([^:]+):[^:]+$")
-        local opened = entry.create or entry.last or 0
+        local lastUsed = self:InstanceSlotLastUsed(key, entry, now)
         entries[#entries + 1] = {
             player = player,
             class = entry.class or (player == selfName and selfClass) or nil,
             instanceID = tonumber(instanceID),
             difficultyID = tonumber(difficultyID),
-            opened = opened,
-            secondsLeft = math.max(0, opened + INSTANCE_HISTORY_WINDOW - now),
+            opened = entry.create or lastUsed,
+            lastUsed = lastUsed,
+            secondsLeft = math.max(0, lastUsed + INSTANCE_HISTORY_WINDOW - now),
         }
     end
-    table.sort(entries, function(a, b) return a.opened < b.opened end)
+    table.sort(entries, function(a, b)
+        if a.lastUsed ~= b.lastUsed then return a.lastUsed < b.lastUsed end
+        return a.opened < b.opened
+    end)
     return entries
 end
 
@@ -1844,17 +1864,35 @@ function RR:LayoutFromFirstKill(raid)
     return found
 end
 
+-- The layout whose room the player stands in now, or nil: a layout's
+-- `when` names the room past its open door.
+function RR:ReadLayoutArea(raid)
+    local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    local subZone = (GetSubZoneText and GetSubZoneText()) or ""
+    for _, layout in ipairs(raid.layouts) do
+        if layout.when and layout.when.subZone and WhenMatches(layout, mapID, subZone) then
+            return layout
+        end
+    end
+    return nil
+end
+
 -- An instance may open one of several layouts per run (the Arcway's
 -- doors), each named in `layouts` by the area POIs only it shows on
--- `layoutMap`. A matching read picks that layout's route; until a boss
--- dies a later read may correct it (a variant left from an earlier
--- instance). With no markers, a kill of one layout's first boss decides.
+-- `layoutMap`, or by the room past its door (Waycrest Manor). A matching
+-- read picks that layout's route; until a boss dies a later marker read
+-- may correct it (a variant left from an earlier instance). A room only
+-- picks while no layout is set. With neither, a kill of one layout's first
+-- boss decides.
 function RR:CheckLayout()
     local raid = self.currentRaid
     if not raid or not raid.layouts then return false end
     local current = self:LayoutForVariant(raid, self.state.activeRouteVariant)
     if current and next(self.state.bossesKilled or {}) then return false end
     local chosen, how = self:ReadLayoutMarkers(raid), "markers"
+    if not chosen and not current then
+        chosen, how = self:ReadLayoutArea(raid), "area"
+    end
     if not chosen and not current then
         chosen, how = self:LayoutFromFirstKill(raid), "first kill"
     end
@@ -1874,18 +1912,24 @@ function RR:CheckLayout()
 end
 
 -- True while a loaded instance with layouts has yet to show which one this
--- run is: no layout chosen, no boss dead, and the map shows no markers or
--- ones naming a layout the route has not switched to yet.
+-- run is: no layout chosen, no boss dead, and either a layout waits on its
+-- room or the map shows no markers or ones naming a layout the route has
+-- not switched to yet.
 function RR:IsDetectingLayout()
     local raid = self.currentRaid
-    if not (raid and raid.layouts and raid.layoutMap
-            and C_AreaPoiInfo and C_AreaPoiInfo.GetAreaPOIForMap)
+    if not (raid and raid.layouts)
         or not self.state.loadedRaidKey
         or self.state.loadedRaidKey ~= self:GetRaidContextKey() then
         return false
     end
     if self:LayoutForVariant(raid, self.state.activeRouteVariant)
         or next(self.state.bossesKilled or {}) then
+        return false
+    end
+    for _, layout in ipairs(raid.layouts) do
+        if layout.when then return true end
+    end
+    if not (raid.layoutMap and C_AreaPoiInfo and C_AreaPoiInfo.GetAreaPOIForMap) then
         return false
     end
     local seen = C_AreaPoiInfo.GetAreaPOIForMap(raid.layoutMap) or {}
@@ -2432,6 +2476,8 @@ end
 function RR:GetActiveMinNote()
     local step = self.state and self.state.activeStep
     if not step then return nil end
+    -- An unread layout's way in stands in for the step.
+    if self:IsDetectingLayout() then step = self:LayoutStartStep() or step end
     local seg = self:PickNoteSeg(step)
     local minNote = self:ResolveSegNote(seg, "minNote")
     if minNote and minNote ~= "" then
