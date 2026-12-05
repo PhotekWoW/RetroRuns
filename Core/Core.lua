@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 local ADDON_NAME = "RetroRuns"
-local VERSION    = "3.6.1"
+local VERSION    = "3.6.1a"
 
 -------------------------------------------------------------------------------
 -- Namespace
@@ -133,11 +133,6 @@ RetroRuns = {
         -- Toggled by the checkbox on the world map; route markers are
         -- unaffected.
         mapPois = true,
-        -- minimapRoute: the route drawn on the minimap inside instances.
-        -- minimapRouteFlicker adds the instances where the minimap's own
-        -- tracking arrows flicker while it runs.
-        minimapRoute = true,
-        minimapRouteFlicker = false,
         -- Picker: the difficulty bar at instance entrances, and its two
         -- optional lines per difficulty.
         pickerEnabled = true,
@@ -1129,6 +1124,70 @@ function RR:InitializeDB()
     -- weight; drop it rather than leave it in the file forever.
     RetroRunsDB.tmogClassFilter      = nil
     RetroRunsDB.tmogClassFilterOwner = nil
+
+    -- The minimap route's settings; the route is gone.
+    RetroRunsDB.minimapRoute        = nil
+    RetroRunsDB.minimapRouteFlicker = nil
+end
+
+-- Gives back a Focused quest the minimap route set aside, once nothing else
+-- is tracked; tried after each loading screen until it takes or the quest is gone.
+function RR:ReturnHeldFocus()
+    local held = RetroRunsDB and RetroRunsDB.minimapFocus
+    if type(held) ~= "table" or self.state.focusReturning then return end
+    local guid = UnitGUID("player")
+    if held[guid] == nil then
+        if next(held) == nil then RetroRunsDB.minimapFocus = nil end
+        return
+    end
+    self.state.focusReturning = true
+    local tries = 0
+
+    local function Forget()
+        held[guid] = nil
+        if next(held) == nil and RetroRunsDB.minimapFocus == held then
+            RetroRunsDB.minimapFocus = nil
+        end
+    end
+
+    -- In the log and shown in the quest list, not a hidden quest.
+    local function Listed(questID)
+        local index = C_QuestLog.GetLogIndexForQuestID(questID)
+        local info = index and C_QuestLog.GetInfo(index)
+        return info ~= nil and not info.isHidden
+    end
+
+    -- "done" once the Focus is back or cannot come back, "wait" to check
+    -- again shortly, "later" to leave it for the next loading screen.
+    local function Step()
+        local focus = held[guid]
+        if type(focus) ~= "table" or type(focus.questID) ~= "number"
+                or not Listed(focus.questID) then
+            return "done"
+        end
+        if UnitIsDeadOrGhost("player") then return "later" end
+        local tracked = C_SuperTrack.GetSuperTrackedQuestID()
+        if tracked == focus.questID then return "done" end
+        if C_SuperTrack.IsSuperTrackingMapPin() or C_SuperTrack.IsSuperTrackingUserWaypoint()
+                or C_SuperTrack.IsSuperTrackingContent() or C_SuperTrack.IsSuperTrackingCorpse()
+                or C_SuperTrack.GetSuperTrackedVignette()
+                or (tracked and tracked ~= 0 and Listed(tracked)) then
+            return "done"
+        end
+        C_SuperTrack.SetSuperTrackedQuestID(focus.questID)
+        return "wait"
+    end
+
+    local function Try()
+        local ok, result = pcall(Step)
+        if ok and result == "wait" and tries < 5 then
+            tries = tries + 1
+            return C_Timer.After(2, Try)
+        end
+        self.state.focusReturning = nil
+        if ok and result ~= "later" then Forget() end
+    end
+    C_Timer.After(2, Try)
 end
 
 -- Load-time visibility: hidden, minimized, or full. Anything unrecognized
@@ -3719,7 +3778,7 @@ end
 local DEV_COMMANDS = {
     sessionlog = true, mapicons = true, lfrwing = true, ej = true, newtag = true,
     localeharvest = true, devtools = true, dt = true, record = true,
-    lfrbits = true, lootprobe = true, lockprobe = true, locate = true,
+    lfrbits = true, lootprobe = true, lockprobe = true,
 }
 
 SLASH_RETRORUNS1 = "/retroruns"
@@ -3901,10 +3960,6 @@ SlashCmdList["RETRORUNS"] = function(input)
 
     elseif cmd == "lockprobe" then
         RR:LockProbe()
-
-    elseif cmd == "locate" then
-        -- Dev: where the player stands, from flight master distances.
-        RR:LocateCommand(args[2], args[3])
 
     elseif cmd == "newtag" and RR.NewTagCommand then
         RR:NewTagCommand(args[2], RR.Trim(rest:sub(#(args[2] or "") + 1)))
@@ -4122,6 +4177,9 @@ RR.frame:SetScript("OnEvent", function(_, event, ...)
         -- A summon question put off with the [X] or Esc asks again on the
         -- next arrival.
         RR.state.summonChoiceLater = nil
+
+        -- A Focused quest the minimap route still holds comes back.
+        RR:ReturnHeldFocus()
 
         -- Re-assert the saved panel position. The client applies its own
         -- cached frame layout between ADDON_LOADED and here, which can

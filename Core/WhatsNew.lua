@@ -26,6 +26,18 @@
 local RR = RetroRuns
 RR.WhatsNew = {
 {
+    version  = "3.6.1a",
+    date     = "2026-12-05",
+    sections = {
+        {
+            heading = "Changed",
+            bullets = {
+                "**The minimap route is gone.** Blizzard's latest update stops addons from measuring distances inside instances, so the route can no longer find you there. Routes on the world map are unchanged.",
+            },
+        },
+    },
+},
+{
     version  = "3.6.1",
     date     = "2026-12-05",
     sections = {
@@ -134,31 +146,6 @@ RR.WhatsNew = {
                 "**A mount you already own no longer shows as \"Unlocked This Run\"** after a login or reload.",
                 "**Brazilian Portuguese route notes read properly.** 532 notes and labels, mostly in the older raids, had English words left in them or broken grammar.",
                 "**German text uses the formal \"Ihr\" throughout**, as the rest of RetroRuns does; 60 lines, mostly route notes in the Classic raids, used \"du\".",
-            },
-        },
-    },
-},
-{
-    version  = "3.5.3",
-    date     = "2026-11-13",
-    sections = {
-        {
-            heading = "Added",
-            bullets = {
-                "**Black Rook Hold is routed.**",
-                "**Vixx the Collector has a rare marker on Seat of the Triumvirate's map.** He drops two toys on Heroic.",
-            },
-        },
-        {
-            heading = "Changed",
-            bullets = {
-                "**No more chat line at login when nothing changed.** The line only appears when a login records new reputation data for that character.",
-            },
-        },
-        {
-            heading = "Fixed",
-            bullets = {
-                "**The Blizzard Journal Order setting names the Adventure Guide the way the game does** in Spanish, French, Portuguese and Russian.",
             },
         },
     },

@@ -2,6 +2,11 @@
 
 All notable changes to RetroRuns are documented here.
 
+## [3.6.1a] - 2026-12-05
+
+### Changed
+- **The minimap route is gone.** Blizzard's latest update stops addons from measuring distances inside instances, so the route can no longer find you there. Routes on the world map are unchanged.
+
 ## [3.6.1] - 2026-12-05
 
 ### Added

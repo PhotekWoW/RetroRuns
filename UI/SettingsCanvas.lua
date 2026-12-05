@@ -1250,30 +1250,6 @@ AddToggle(pageMap, RR.L["Enhanced Boss Icons:"], 0,
     { hintTitle = RR.L["Enhanced Boss Icons"],
       hint = RR.L["When hovering a boss icon, you will see the collection status for each item the boss drops"] })
 
-local function MinimapRouteEnabled()
-    return RR:GetSetting("minimapRoute", true) == true
-end
-
-AddToggle(pageMap, RR.L["Minimap Route:"], 0,
-    MinimapRouteEnabled,
-    function(value)
-        RR:SetSetting("minimapRoute", value)
-        RR:RefreshMinimapRoute()
-    end,
-    { hintTitle = RR.L["Minimap Route"],
-      hint = RR.L["|cffF259C7Experimental feature!|r Draws the route on your minimap inside instances, so you can follow it without opening the map. Needs |cffffffffRotate Minimap|r turned |cffffffffoff|r."] })
-
--- Locked while the minimap route is off.
-AddToggle(pageMap, RR.L["Include flickering instances:"], SUB_INDENT,
-    function() return RR:GetSetting("minimapRouteFlicker", false) == true end,
-    function(value)
-        RR:SetSetting("minimapRouteFlicker", value)
-        RR:RefreshMinimapRoute()
-    end,
-    { isOperable = MinimapRouteEnabled, flushChoices = true,
-      hintTitle = RR.L["Include flickering instances"],
-      hint = RR.L["Certain instances flicker arrows around the minimap while triangulating your position as you move. If this doesn't bother you, turn this setting |cffffffffon|r to see the route in those instances too."] })
-
 -- Picker: the same shape as the Toaster page, a read-only Status line, the
 -- Enable | Disable pair, and indented sub-preferences.
 AddPageTitle(pagePicker, RR.L["Pick your difficulty before you zone in."],
@@ -1577,7 +1553,6 @@ local RESET_DEFAULTS = {
     toasterDuration = 5.0, toasterStayUntilClick = false,
     toasterHideBossBanner = true, toasterSound = true,
     mapPois = true, showCollectedRares = true, enhancedBossIcons = true,
-    minimapRoute = true, minimapRouteFlicker = false,
     pickerShowLockouts = true, pickerShowMissing = true, pickerSound = true,
     pickerScale = 1.0, pickerLocked = true, pickerAnchor = nil,
 }
@@ -1592,8 +1567,7 @@ local PAGE_RESET_KEYS = {
                          "toasterHideBossBanner", "toasterSound" },
     [pageCustomize]  = { "toasterScale", "toasterDuration", "toasterStayUntilClick",
                          "toasterLocked", "toasterAnchor" },
-    [pageMap]        = { "mapPois", "showCollectedRares", "enhancedBossIcons",
-                         "minimapRoute", "minimapRouteFlicker" },
+    [pageMap]        = { "mapPois", "showCollectedRares", "enhancedBossIcons" },
     [pagePicker]     = { "pickerShowLockouts", "pickerShowMissing", "pickerSound" },
     [pagePickerCustomize] = { "pickerScale", "pickerLocked", "pickerAnchor" },
 }
@@ -1670,7 +1644,6 @@ local function ResetKeys(keys)
     if reset.tmogDefaultClassFilter and UI.RefreshTmogWindowIfShown then
         UI.RefreshTmogWindowIfShown()
     end
-    if reset.minimapRoute or reset.minimapRouteFlicker then RR:RefreshMinimapRoute() end
     if reset.toasterScale then
         if RR._toasterMock then RR._toasterMock:SetToastScale(RESET_DEFAULTS.toasterScale) end
         if RR.ApplyToasterScale then RR:ApplyToasterScale() end

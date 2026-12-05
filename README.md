@@ -42,7 +42,6 @@ The minimap button (a small icon on the edge of your minimap) toggles the panel.
 ## Features
 
 * **Optimal solo-clear routes** drawn directly on the World Map, segment by segment. Handles multi-floor transitions and teleporter hops. Auto-advances as you arrive at each checkpoint.
-* **Route on your minimap.** Inside instances, the route also draws on your minimap, so you can follow it without opening the map. Experimental; turn it on or off under Settings > Map.
 * **Boss progress at a glance.** 3-state indicator (killed / current target / pending) keeps you focused on one objective at a time.
 * **Hand-written solo tips** focused on what matters for solo play: what mechanics to worry about, what to skip, Mythic-only gotchas. Not generic Encounter Journal text.
 * **Transmog collection tracker.** Per-item, per-difficulty state with cross-source awareness (detects appearances you own via sibling items).
@@ -93,7 +92,7 @@ Main commands, type in chat:
 
 ## Status
 
-Version **3.6.1**
+Version **3.6.1a**
 
 ## Reporting bugs / requesting features
 
