@@ -925,6 +925,8 @@ local GLOBAL_POI_TEXTURES = {
     chest     = "Interface\\AddOns\\RetroRuns\\Media\\Icons\\ChestIcon",
     -- Where a pet comes from (Zul'Aman's frogs).
     pet       = "Interface\\Icons\\INV_Frog2_Teal",
+    -- Where a key can spawn.
+    key       = "Interface\\AddOns\\RetroRuns\\Media\\Icons\\KeyIcon",
     -- An NPC to talk to; route POIs take it too.
     talk      = "Interface\\GossipFrame\\GossipGossipIcon",
     -- A door that may be the open one this run (Waycrest Manor).
@@ -947,6 +949,7 @@ local GLOBAL_POI_WHITE = { 1, 1, 1 }
 -- the glow marks them as ours without touching the artwork.
 local GLOWING_POI_KINDS = {
     chest  = C_POI_GLOW_PINK,
+    key    = C_POI_GLOW_PINK,
     vendor = C_POI_GLOW_CYAN,
     talk   = C_POI_GLOW_PINK,
 }

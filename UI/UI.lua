@@ -3838,7 +3838,8 @@ function UI.ApplySettings()
         { panel.listHeader, 12, "OUTLINE" },
     }) do
         local fs = target[1]
-        SetBodyFont(fs, math.max(8, target[2] + bump), target[3])
+        fs._bodyBaseSize = math.max(8, target[2] + bump)
+        SetBodyFont(fs, fs._bodyBaseSize, target[3])
         -- Poking the width makes the client re-measure now, so AutoSize
         -- reads the new font's height this frame.
         local width = fs:GetWidth()
@@ -11466,35 +11467,46 @@ function UI.RefreshMountStatus()
     slot:Show()
 end
 
--- The "TW" or "M+" tag trailing an instance's name, as text at the row's
--- own size. TW at the current urgency tint; TW wins a row that is both,
--- since the week is the perishable half and the Mythic+ season outlives
--- it by months. A tag rather than the hourglass: the hourglass belongs to
--- the expansion header, and a live week would otherwise stack seven of
--- them down one column. Empty where a row earns neither.
-function UI.InstanceTagText(instance)
-    if instance and RR:IsTimewalkingLive(instance) then
-        local days = RR:GetTimewalkingEnd()
-        local hex = UI.TIMEWALKING_TINT_OK_HEX
-        if days and days <= UI.TIMEWALKING_DAYS_LAST then
-            hex = UI.TIMEWALKING_TINT_LAST_HEX
-        elseif days and days <= UI.TIMEWALKING_DAYS_SOON then
-            hex = UI.TIMEWALKING_TINT_SOON_HEX
-        end
-        return "  |cff" .. hex .. "TW|r"
-    elseif instance and RR:IsSeasonalDungeon(instance) then
-        return "  |cffffd100M+|r"
+-- The tags trailing an instance's name: "M+" at the row's size, then the
+-- Timewalking hourglass at the urgency tint.
+function UI.InstanceTagText(instance, baseSize)
+    if not instance then return "" end
+    local text = ""
+    if RR:IsSeasonalDungeon(instance) then
+        text = "  |cffffd100M+|r"
     end
-    return ""
+    if RR:IsTimewalkingLive(instance) then
+        text = text .. UI.TimewalkingTag(UI.TimewalkingTagTint(), baseSize)
+    end
+    return text
 end
 
--- The same TW tag on the panel's instance line inside a Timewalking run.
--- The run itself proves the week, so the tag shows even when the calendar
--- has not answered yet.
-function UI.TimewalkingRunTagText(instance)
-    local tag = UI.InstanceTagText(instance)
-    if tag:find("TW", 1, true) then return tag end
-    return "  |cff" .. UI.TIMEWALKING_TINT_OK_HEX .. "TW|r"
+-- The urgency tint for the days left in the week; green when the end is unknown.
+function UI.TimewalkingTagTint()
+    local days = RR:GetTimewalkingEnd()
+    if days and days <= UI.TIMEWALKING_DAYS_LAST then
+        return UI.TIMEWALKING_TINT_LAST
+    elseif days and days <= UI.TIMEWALKING_DAYS_SOON then
+        return UI.TIMEWALKING_TINT_SOON
+    end
+    return UI.TIMEWALKING_TINT_OK
+end
+
+-- The tint on the panel's instance line in a Timewalking run: green while
+-- the calendar has not confirmed the week.
+function UI.TimewalkingRunTagTint(instance)
+    if RR:IsTimewalkingLive(instance) then return UI.TimewalkingTagTint() end
+    return UI.TIMEWALKING_TINT_OK
+end
+
+-- The hourglass after a gap, scaled to the capitals of a line set at
+-- `baseSize` (the list's font size when omitted).
+UI.TW_TAG_GLYPH_SCALE = 0.85
+function UI.TimewalkingTag(tint, baseSize)
+    local size = math.floor(GetBodyFontSize(baseSize or RR:GetSetting("fontSize", 12))
+        * UI.TW_TAG_GLYPH_SCALE + 0.5)
+    return ("  |TInterface\\AddOns\\RetroRuns\\Media\\Icons\\HourglassIcon:%d:%d:0:-1:64:64:0:64:0:64:%s|t")
+        :format(size, size, tint)
 end
 -- Width the slot adds ahead of the plane gutter: the 24px tag plus 2px of
 -- breathing room. The plane button anchors at a FIXED inset on the row, so
@@ -11511,9 +11523,6 @@ end
 UI.TIMEWALKING_TINT_OK    = "0:255:0"
 UI.TIMEWALKING_TINT_SOON  = "255:255:0"
 UI.TIMEWALKING_TINT_LAST  = "255:96:96"
-UI.TIMEWALKING_TINT_OK_HEX   = "00ff00"   -- the same three, for text
-UI.TIMEWALKING_TINT_SOON_HEX = "ffff00"
-UI.TIMEWALKING_TINT_LAST_HEX = "ff6060"
 UI.TIMEWALKING_DAYS_SOON  = 3        -- at or under this, amber
 UI.TIMEWALKING_DAYS_LAST  = 1        -- at or under this, red
 
@@ -12710,26 +12719,27 @@ local function BuildIdleListRows()
         -- routing arrives in phases, so the color says which ones can be
         -- run start to finish today.
         local isRouted = RR:InstanceHasRouting(dungeon)
-        -- A Timewalking or current-season Mythic+ tag trails the name.
-        -- Both are runtime-detected, so they follow their rotations with
-        -- no data update.
+        -- Current-season Mythic+ and Timewalking tags trail the name,
+        -- both when a dungeon is in both. Runtime-detected, so they follow
+        -- their rotations with no data update.
         local leading = RR.PILL_SUBLINE_INDENT
         if wingOf then
             leading = leading .. RR.PillSpacer(WING_INDENT - 16)
         end
+        local tagText = UI.InstanceTagText(dungeon)
         local revealHex = isRouted and UI.RevealHex(dungeon) or nil
         local revealTemplate
         if revealHex then
             revealTemplate = (leading .. RR.PILL_PLANE_GUTTER .. nameGap .. "|cff%s"
                 .. name:gsub("%%", "%%%%") .. "|r"
-                .. UI.InstanceTagText(dungeon):gsub("%%", "%%%%"))
+                .. tagText:gsub("%%", "%%%%"))
         end
         local pillText, pillParts = BuildIdleListPills(dungeon)
         table.insert(rows, {
             kind = "raidName",
             text = (leading .. RR.PILL_PLANE_GUTTER .. nameGap .. "|cff%s%s|r%s")
                 :format(revealHex or (isRouted and "ffffff" or "8a8a8a"), name,
-                        UI.InstanceTagText(dungeon)),
+                        tagText),
             revealTemplate = revealTemplate,
             -- Rendered into its own cell at a shared x, not appended here:
             -- the pill column has to line up ACROSS rows.
@@ -13863,7 +13873,8 @@ function UI.Update()
             end
         end
         if RR:IsTimewalkingRun() then
-            raidLabel = raidLabel .. UI.TimewalkingRunTagText(raid)
+            raidLabel = raidLabel .. UI.TimewalkingTag(UI.TimewalkingRunTagTint(raid),
+                panel.raid._bodyBaseSize)
         end
         panel.raid:SetText(raidLabel)
 

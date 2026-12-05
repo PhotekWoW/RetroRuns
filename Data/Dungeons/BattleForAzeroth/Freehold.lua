@@ -19,8 +19,8 @@ RetroRuns_DungeonData[1001] = {
 
     entrance = {
         mapID = 895,
-        x     = 0.8382,
-        y     = 0.7925,
+        x     = 0.845,
+        y     = 0.789,
     },
 
     gloryMeta = {

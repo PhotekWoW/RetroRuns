@@ -8,7 +8,7 @@ Zone into an old raid or dungeon and RetroRuns guides you boss by boss to the en
 
 **Raids:** all 51 legacy raids, Classic through Dragonflight, with full step-by-step routing.
 
-**Dungeons:** 95 of the 123 legacy dungeons are fully routed so far:
+**Dungeons:** 96 of the 123 legacy dungeons are fully routed so far:
 
 * Classic: all 18
 * The Burning Crusade: all 16
@@ -17,7 +17,7 @@ Zone into an old raid or dungeon and RetroRuns guides you boss by boss to the en
 * Mists of Pandaria: all 9
 * Warlords of Draenor: all 8
 * Legion: all 13
-* Battle for Azeroth: 1 of 11
+* Battle for Azeroth: 2 of 11
 
 The rest, from Battle for Azeroth through Dragonflight, already show their bosses, loot and entrances in the transmog browser. Routes for them are on the way.
 
@@ -42,6 +42,7 @@ The minimap button (a small icon on the edge of your minimap) toggles the panel.
 ## Features
 
 * **Optimal solo-clear routes** drawn directly on the World Map, segment by segment. Handles multi-floor transitions and teleporter hops. Auto-advances as you arrive at each checkpoint.
+* **Route on your minimap.** Inside instances, the route also draws on your minimap, so you can follow it without opening the map. Experimental; turn it on or off under Settings > Map.
 * **Boss progress at a glance.** 3-state indicator (killed / current target / pending) keeps you focused on one objective at a time.
 * **Hand-written solo tips** focused on what matters for solo play: what mechanics to worry about, what to skip, Mythic-only gotchas. Not generic Encounter Journal text.
 * **Transmog collection tracker.** Per-item, per-difficulty state with cross-source awareness (detects appearances you own via sibling items).
@@ -92,7 +93,7 @@ Main commands, type in chat:
 
 ## Status
 
-Version **3.6.0**
+Version **3.6.1**
 
 ## Reporting bugs / requesting features
 

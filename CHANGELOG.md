@@ -2,6 +2,19 @@
 
 All notable changes to RetroRuns are documented here.
 
+## [3.6.1] - 2026-12-05
+
+### Added
+- **The route now draws on your minimap inside instances.** You can now follow the route just by looking at the minimap. Experimental feature! Please report issues.
+- **Tol Dagor (BfA) is routed.** On Mythic, the map also marks spawn points for Discarded Cell Key along with the cell that hides Gol'than the Malodorous for the pet.
+
+### Changed
+- **The Timewalking tag in the instance list is now a small hourglass**, tinted by the days left in the week, and a dungeon in both the Timewalking week and the current Mythic+ season shows both tags.
+- **In Settings, the Map tab comes before What's New.**
+
+### Fixed
+- **Freehold's entrance location is fixed**, so travel takes you to the door and the difficulty Picker appears there.
+
 ## [3.6.0] - 2026-11-29
 
 ### Added

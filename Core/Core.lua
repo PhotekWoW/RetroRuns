@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 local ADDON_NAME = "RetroRuns"
-local VERSION    = "3.6.0"
+local VERSION    = "3.6.1"
 
 -------------------------------------------------------------------------------
 -- Namespace
@@ -133,6 +133,11 @@ RetroRuns = {
         -- Toggled by the checkbox on the world map; route markers are
         -- unaffected.
         mapPois = true,
+        -- minimapRoute: the route drawn on the minimap inside instances.
+        -- minimapRouteFlicker adds the instances where the minimap's own
+        -- tracking arrows flicker while it runs.
+        minimapRoute = true,
+        minimapRouteFlicker = false,
         -- Picker: the difficulty bar at instance entrances, and its two
         -- optional lines per difficulty.
         pickerEnabled = true,
@@ -3714,7 +3719,7 @@ end
 local DEV_COMMANDS = {
     sessionlog = true, mapicons = true, lfrwing = true, ej = true, newtag = true,
     localeharvest = true, devtools = true, dt = true, record = true,
-    lfrbits = true, lootprobe = true, lockprobe = true,
+    lfrbits = true, lootprobe = true, lockprobe = true, locate = true,
 }
 
 SLASH_RETRORUNS1 = "/retroruns"
@@ -3896,6 +3901,10 @@ SlashCmdList["RETRORUNS"] = function(input)
 
     elseif cmd == "lockprobe" then
         RR:LockProbe()
+
+    elseif cmd == "locate" then
+        -- Dev: where the player stands, from flight master distances.
+        RR:LocateCommand(args[2], args[3])
 
     elseif cmd == "newtag" and RR.NewTagCommand then
         RR:NewTagCommand(args[2], RR.Trim(rest:sub(#(args[2] or "") + 1)))

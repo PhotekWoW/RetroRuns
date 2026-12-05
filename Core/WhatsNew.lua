@@ -26,6 +26,32 @@
 local RR = RetroRuns
 RR.WhatsNew = {
 {
+    version  = "3.6.1",
+    date     = "2026-12-05",
+    sections = {
+        {
+            heading = "Added",
+            bullets = {
+                "**The route now draws on your minimap inside instances.** You can now follow the route just by looking at the minimap. Experimental feature! Please report issues.",
+                "**Tol Dagor (BfA) is routed.** On Mythic, the map also marks spawn points for Discarded Cell Key along with the cell that hides Gol'than the Malodorous for the pet.",
+            },
+        },
+        {
+            heading = "Changed",
+            bullets = {
+                "**The Timewalking tag in the instance list is now a small hourglass**, tinted by the days left in the week, and a dungeon in both the Timewalking week and the current Mythic+ season shows both tags.",
+                "**In Settings, the Map tab comes before What's New.**",
+            },
+        },
+        {
+            heading = "Fixed",
+            bullets = {
+                "**Freehold's entrance location is fixed**, so travel takes you to the door and the difficulty Picker appears there.",
+            },
+        },
+    },
+},
+{
     version  = "3.6.0",
     date     = "2026-11-29",
     sections = {
@@ -133,37 +159,6 @@ RR.WhatsNew = {
             heading = "Fixed",
             bullets = {
                 "**The Blizzard Journal Order setting names the Adventure Guide the way the game does** in Spanish, French, Portuguese and Russian.",
-            },
-        },
-    },
-},
-{
-    version  = "3.5.2",
-    date     = "2026-11-05",
-    sections = {
-        {
-            heading = "Added",
-            bullets = {
-                "**Darkheart Thicket is routed.**",
-                "**Castle Nathria's weapon-token lines show how many appearances are left to collect**, with normal and Mythic counted separately.",
-                "**New setting, \"Auto-skip optional bosses with nothing left to collect\":** Previously, we auto-skipped optional bosses with nothing left to collect. Now, we give you the choice.",
-                "**The Skip prompt matches the rest of RetroRuns:** a new popup with SKIP and KILL buttons, plus a cog that opens Settings.",
-                "**Every setting on the General page has a hint**, with each choice named in white on its own line.",
-            },
-        },
-        {
-            heading = "Changed",
-            bullets = {
-                "**The exit note comes first after a run finishes**, above any skipped bosses and the boss list.",
-                "**The load dialog's buttons are live text**, so FULL, SKIP and TRIBUTE read in your own language with no hover needed.",
-                "**The Navigate popup has new neon buttons.**",
-            },
-        },
-        {
-            heading = "Fixed",
-            bullets = {
-                "**The Emerald Nightmare's entrance marker sits on the real entrance**, about 33 yards from where it was.",
-                "**Text in translated clients stays inside its window:** the load dialog, the Settings pages, the transmog browser and the Achievements window no longer overlap or run out of their frames, and the transmog dropdowns size to their menus.",
             },
         },
     },
