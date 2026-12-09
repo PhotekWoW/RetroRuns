@@ -1639,13 +1639,6 @@ RR.LocaleTables.esES = {
     ["Smashspite"] = "Rencotruendo",
 
     ["(reset dungeon to retry)"] = "(reinicia la mazmorra para reintentarlo)",
-    ["**A mount you already own no longer shows as \"Unlocked This Run\"** after a login or reload."] = "**Una montura que ya tienes ya no aparece en «Desbloqueadas en este recorrido»** tras iniciar sesión o recargar.",
-    ["**Entering a dungeon or raid no longer flashes the panel you had open outside.** It opens with the route."] = "**Al entrar en una mazmorra o banda, el panel que tenías abierto fuera ya no aparece un instante.** Se abre con la ruta.",
-    ["**Nightbane on Mythic Return to Karazhan:** Want to farm the mount but don't want to hassle with learning how to spawn Nightbane? We've got step by step routing to get you there without thinking."] = "**Nocturno en Regreso a Karazhan mítico:** ¿Quieres farmear la montura pero no te apetece aprender a invocar a Nocturno? Tenemos una ruta paso a paso que te lleva hasta él sin pensar.",
-    ["**Return to Karazhan is routed**, including the Opera Hall play of the week."] = "**Regreso a Karazhan tiene ruta**, incluida la obra de la semana de la Sala de la Ópera.",
-    ["**Shift-click an item on the End of Run Summary to link it in chat, or ctrl-click to preview it.**"] = "**Haz Mayús+clic en un objeto del Resumen del recorrido para enlazarlo en el chat, o Ctrl+clic para previsualizarlo.**",
-    ["**Special Loot on the End of Run Summary shows each item in its own quality color and icon**, and trash and event drops will say where they drop."] = "**Objeto especial en el Resumen del recorrido muestra cada objeto con su propio color de calidad e icono**, y el botín de trash y de eventos indicará dónde cae.",
-    ["**The Skip prompt's question uses the font you picked in Settings.**"] = "**La pregunta del aviso para omitir jefes usa la fuente que elegiste en los ajustes.**",
     ["Attumen"] = "Attumen",
     ["Banquet Hall"] = "Sala de Banquetes",
     ["Failed"] = "Fallido",
@@ -1660,8 +1653,6 @@ RR.LocaleTables.esES = {
     ["The Master's Terrace"] = "El Bancal del Maestro",
     ["Upper Broken Stair"] = "La Escalera Quebrada superior",
 
-    ["**Brazilian Portuguese route notes read properly.** 532 notes and labels, mostly in the older raids, had English words left in them or broken grammar."] = "**Las notas de ruta en portugués de Brasil se leen correctamente.** 532 notas y etiquetas, sobre todo de las bandas más antiguas, tenían palabras en inglés o errores gramaticales.",
-    ["**German text uses the formal \"Ihr\" throughout**, as the rest of RetroRuns does; 60 lines, mostly route notes in the Classic raids, used \"du\"."] = "**Los textos en alemán usan siempre el tratamiento formal «Ihr»**, como el resto de RetroRuns; 60 líneas, sobre todo notas de ruta de las bandas clásicas, usaban «du».",
 
     ["**Court of Stars is routed**, finishing the Legion dungeons. During the spy hunt, the panel builds the spy's profile from each Chatty Rumormonger's clue, so you know exactly which Suspicious Noble to accuse."] = "**Corte de Estrellas tiene ruta**, con lo que se completan las mazmorras de Legion. Durante la búsqueda del espía, el panel crea el perfil del espía a partir de la pista de cada Chismoso hablador, para que sepas exactamente a qué Noble sospechoso acusar.",
     ["**Karazhan's Opera Hall loot is tagged to each boss in the tmog browser.**"] = "**El botín de la Sala de la Ópera de Karazhan está etiquetado con cada jefe en el navegador de transfiguración.**",
@@ -1725,6 +1716,11 @@ RR.LocaleTables.esES = {
     ["The Drain"] = "El Drenaje",
 
     ["**The minimap route is gone.** Blizzard's latest update stops addons from measuring distances inside instances, so the route can no longer find you there. Routes on the world map are unchanged."] = "**La ruta del minimapa ya no existe.** La última actualización de Blizzard impide que los addons midan distancias dentro de las instancias, así que la ruta ya no puede encontrarte allí. Las rutas del mapa del mundo no cambian.",
+
+    ["**The raid list only shows the Timewalking hourglass where a raid offers it.** An expansion heading on the RAID list wears the hourglass only when one of its raids has a Timewalking version."] = "**La lista de bandas solo muestra el reloj de arena de Paseo en el tiempo donde alguna banda ofrece Paseo en el tiempo.** Un encabezado de expansión en la lista de BANDA solo lleva el reloj de arena cuando una de sus bandas tiene versión de Paseo en el tiempo.",
+    ["**The Timewalking hourglass ignores which month the calendar is showing.** Paging the game's calendar to another month no longer throws off the days remaining."] = "**El reloj de arena de Paseo en el tiempo ya no depende del mes que muestre el calendario.** Pasar el calendario del juego a otro mes ya no altera los días restantes.",
+    ["**The Timewalking hourglass keeps its end date on changeover day.** When one Timewalking week runs straight into the next, the hourglass no longer turns white and loses its date on the day they hand over."] = "**El reloj de arena de Paseo en el tiempo conserva su fecha de fin el día del cambio de semana.** Cuando una semana de Paseo en el tiempo enlaza directamente con la siguiente, el reloj de arena ya no se vuelve blanco ni pierde la fecha ese día.",
+    ["**The Timewalking tooltip keeps its end date on one line.**"] = "**La descripción emergente de Paseo en el tiempo muestra su fecha de fin en una sola línea.**",
 
     -- Route content translations
     ["%d/%d Constructs Remaining"] = "Quedan %d/%d constructos",

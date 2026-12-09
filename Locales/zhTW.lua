@@ -2328,13 +2328,6 @@ RR.LocaleTables.zhTW = {
     ["Smashspite"] = "惡擊",
 
     ["(reset dungeon to retry)"] = "（重置地城以重試）",
-    ["**A mount you already own no longer shows as \"Unlocked This Run\"** after a login or reload."] = "**已擁有的坐騎在登入或重新載入後不再顯示為「本次解鎖」。**",
-    ["**Entering a dungeon or raid no longer flashes the panel you had open outside.** It opens with the route."] = "**進入地城或團隊副本時，你在外面開啟的面板不再閃現。**它會隨路線一起開啟。",
-    ["**Nightbane on Mythic Return to Karazhan:** Want to farm the mount but don't want to hassle with learning how to spawn Nightbane? We've got step by step routing to get you there without thinking."] = "**傳奇難度重返卡拉贊的夜禍：**想刷坐騎，卻不想費心研究如何召喚夜禍？我們提供分步路線，讓你不用思考就能抵達。",
-    ["**Return to Karazhan is routed**, including the Opera Hall play of the week."] = "**重返卡拉贊已加入路線**，包括歌劇大廳的本週劇目。",
-    ["**Shift-click an item on the End of Run Summary to link it in chat, or ctrl-click to preview it.**"] = "**在通關總結中Shift+點擊物品可在聊天中連結，Ctrl+點擊可預覽。**",
-    ["**Special Loot on the End of Run Summary shows each item in its own quality color and icon**, and trash and event drops will say where they drop."] = "**通關總結中的特殊戰利品會以各物品自身的品質顏色和圖示顯示**，小怪和事件戰利品也會註明掉落位置。",
-    ["**The Skip prompt's question uses the font you picked in Settings.**"] = "**跳過提示視窗的問題使用你在設定中選擇的字型。**",
     ["Attumen"] = "阿圖曼",
     ["Banquet Hall"] = "宴會大廳",
     ["Failed"] = "失敗",
@@ -2349,8 +2342,6 @@ RR.LocaleTables.zhTW = {
     ["The Master's Terrace"] = "塔主露臺",
     ["Upper Broken Stair"] = "破碎樓梯上層",
 
-    ["**Brazilian Portuguese route notes read properly.** 532 notes and labels, mostly in the older raids, had English words left in them or broken grammar."] = "**巴西葡萄牙語路線說明現在可以正常閱讀。**532條說明和標籤（主要在較舊的團隊副本中）殘留英文單字或有文法錯誤。",
-    ["**German text uses the formal \"Ihr\" throughout**, as the rest of RetroRuns does; 60 lines, mostly route notes in the Classic raids, used \"du\"."] = "**德語文字現在統一使用敬稱「Ihr」**，與RetroRuns其他部分一致；60行文字（主要是經典團隊副本的路線說明）曾使用「du」。",
 
     ["**Court of Stars is routed**, finishing the Legion dungeons. During the spy hunt, the panel builds the spy's profile from each Chatty Rumormonger's clue, so you know exactly which Suspicious Noble to accuse."] = "**眾星之廷已加入路線**，軍臨天下的地城至此全部完成。尋找間諜時，面板會根據每個長舌造謠者提供的線索拼出間諜的特徵，讓你準確知道該指認哪個可疑的貴族。",
     ["**Karazhan's Opera Hall loot is tagged to each boss in the tmog browser.**"] = "**卡拉贊歌劇大廳的戰利品在塑形瀏覽器中按首領標示。**",
@@ -2414,6 +2405,11 @@ RR.LocaleTables.zhTW = {
     ["The Drain"] = "排水口",
 
     ["**The minimap route is gone.** Blizzard's latest update stops addons from measuring distances inside instances, so the route can no longer find you there. Routes on the world map are unchanged."] = "**小地圖路線已移除。**暴雪的最新更新阻止插件在副本內測量距離，因此路線無法再在副本中找到你的位置。世界地圖上的路線不受影響。",
+
+    ["**The raid list only shows the Timewalking hourglass where a raid offers it.** An expansion heading on the RAID list wears the hourglass only when one of its raids has a Timewalking version."] = "**團隊副本列表只在有團隊副本提供時光漫游時顯示沙漏。**團隊副本列表中的資料片標題只有在其中某個團隊副本有時光漫游版本時才會顯示沙漏。",
+    ["**The Timewalking hourglass ignores which month the calendar is showing.** Paging the game's calendar to another month no longer throws off the days remaining."] = "**時光漫游沙漏不再受行事曆所顯示月份的影響。**將遊戲行事曆翻到其他月份不會再打亂剩餘天數。",
+    ["**The Timewalking hourglass keeps its end date on changeover day.** When one Timewalking week runs straight into the next, the hourglass no longer turns white and loses its date on the day they hand over."] = "**時光漫游沙漏在換週當天會保留結束日期。**當一個時光漫游週直接銜接下一個時，沙漏在當天不會再變成白色並遺失日期。",
+    ["**The Timewalking tooltip keeps its end date on one line.**"] = "**時光漫游的滑鼠提示會將結束日期顯示在同一行。**",
 
     -- Route content translations
     ["%d/%d Constructs Remaining"] = "剩餘構造體：%d/%d",

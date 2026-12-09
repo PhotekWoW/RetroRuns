@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 local ADDON_NAME = "RetroRuns"
-local VERSION    = "3.6.1a"
+local VERSION    = "3.6.1b"
 
 -------------------------------------------------------------------------------
 -- Namespace
@@ -503,6 +503,14 @@ local function TimewalkingEndPassed(today, cache)
     return nowMinute >= endMinute
 end
 
+-- Months from the calendar's shown month to today's: its lookups count from
+-- whichever month the calendar window has open.
+local function CurrentMonthOffset(today)
+    local shown = C_Calendar.GetMonthInfo(0)
+    if not (shown and shown.year and shown.month) then return 0 end
+    return (today.year * 12 + today.month) - (shown.year * 12 + shown.month)
+end
+
 function RR:GetTimewalkingEnd()
     if not (C_Calendar and C_Calendar.GetNumDayEvents and C_Calendar.GetDayEvent
             and C_Calendar.GetMonthInfo and C_DateAndTime
@@ -516,7 +524,7 @@ function RR:GetTimewalkingEnd()
 
     if twEndCache then
         if not TimewalkingEndPassed(today, twEndCache) then
-            local thisMonth = C_Calendar.GetMonthInfo(0)
+            local thisMonth = C_Calendar.GetMonthInfo(CurrentMonthOffset(today))
             local daysThisMonth = (thisMonth and thisMonth.numDays) or 31
             return TimewalkingDaysAhead(today, daysThisMonth, twEndCache),
                    twEndCache.month, twEndCache.day,
@@ -536,16 +544,17 @@ function RR:GetTimewalkingEnd()
     -- The calendar answers empty until it has been opened once.
     if C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
 
-    local thisMonth = C_Calendar.GetMonthInfo(0)
+    local base = CurrentMonthOffset(today)
+    local thisMonth = C_Calendar.GetMonthInfo(base)
     local daysThisMonth = (thisMonth and thisMonth.numDays) or 31
 
     for monthOffset = 0, 1 do
         local firstDay = (monthOffset == 0) and today.monthDay or 1
         local lastDay = (monthOffset == 0) and daysThisMonth or 31
         for day = firstDay, lastDay do
-            local count = C_Calendar.GetNumDayEvents(monthOffset, day) or 0
+            local count = C_Calendar.GetNumDayEvents(base + monthOffset, day) or 0
             for index = 1, count do
-                local event = C_Calendar.GetDayEvent(monthOffset, day, index)
+                local event = C_Calendar.GetDayEvent(base + monthOffset, day, index)
                 local title = event and event.title
                 -- Secret-tainted titles error on find(); skip rather than raise.
                 local tainted = issecretvalue and title
@@ -556,7 +565,7 @@ function RR:GetTimewalkingEnd()
                     local ahead = (monthOffset == 0)
                         and (day - today.monthDay)
                         or (daysThisMonth - today.monthDay + day)
-                    local info = C_Calendar.GetMonthInfo(monthOffset)
+                    local info = C_Calendar.GetMonthInfo(base + monthOffset)
                     -- The END entry's own time is the hour the week closes
                     -- (a Monday 11:00 start ends the following Monday at
                     -- 10:00, an hour shy of seven days).
@@ -573,9 +582,15 @@ function RR:GetTimewalkingEnd()
                         hour   = at and at.hour or nil,
                         minute = at and at.minute or nil,
                     }
-                    -- Held only when it can be aged out.
-                    if found.year and found.month then twEndCache = found end
-                    return ahead, found.month, day, found.hour, found.minute
+                    -- Skip an END already past today: the previous week's,
+                    -- when one Timewalking week runs straight into the next.
+                    local passed = found.year and found.month
+                        and TimewalkingEndPassed(today, found)
+                    if not passed then
+                        -- Held only when it can be aged out.
+                        if found.year and found.month then twEndCache = found end
+                        return ahead, found.month, day, found.hour, found.minute
+                    end
                 end
             end
         end

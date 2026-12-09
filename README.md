@@ -92,7 +92,7 @@ Main commands, type in chat:
 
 ## Status
 
-Version **3.6.1a**
+Version **3.6.1b**
 
 ## Reporting bugs / requesting features
 

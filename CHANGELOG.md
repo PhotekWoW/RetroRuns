@@ -2,6 +2,14 @@
 
 All notable changes to RetroRuns are documented here.
 
+## [3.6.1b] - 2026-12-08
+
+### Fixed
+- **The Timewalking hourglass keeps its end date on changeover day.** When one Timewalking week runs straight into the next, the hourglass no longer turns white and loses its date on the day they hand over.
+- **The Timewalking hourglass ignores which month the calendar is showing.** Paging the game's calendar to another month no longer throws off the days remaining.
+- **The Timewalking tooltip keeps its end date on one line.**
+- **The raid list only shows the Timewalking hourglass where a raid offers it.** An expansion heading on the RAID list wears the hourglass only when one of its raids has a Timewalking version.
+
 ## [3.6.1a] - 2026-12-05
 
 ### Changed

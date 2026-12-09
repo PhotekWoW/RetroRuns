@@ -2315,13 +2315,6 @@ RR.LocaleTables.koKR = {
     ["Smashspite"] = "원한강타",
 
     ["(reset dungeon to retry)"] = "(던전을 초기화해 다시 시도)",
-    ["**A mount you already own no longer shows as \"Unlocked This Run\"** after a login or reload."] = "**이미 보유한 탈것이 접속이나 UI 재시작 후 더 이상 \"이번 공략에서 해제됨\"에 표시되지 않습니다.**",
-    ["**Entering a dungeon or raid no longer flashes the panel you had open outside.** It opens with the route."] = "**던전이나 공격대에 입장할 때 밖에서 열어 둔 창이 잠깐 나타나지 않습니다.** 창은 경로와 함께 열립니다.",
-    ["**Nightbane on Mythic Return to Karazhan:** Want to farm the mount but don't want to hassle with learning how to spawn Nightbane? We've got step by step routing to get you there without thinking."] = "**신화 다시 찾은 카라잔의 파멸의 어둠:** 탈것을 파밍하고 싶지만 파멸의 어둠을 소환하는 방법을 익히기는 귀찮으신가요? 생각할 필요 없이 그곳까지 데려다 주는 단계별 경로를 준비했습니다.",
-    ["**Return to Karazhan is routed**, including the Opera Hall play of the week."] = "**다시 찾은 카라잔에 경로가 추가되었습니다**(오페라 극장의 이번 주 공연 포함).",
-    ["**Shift-click an item on the End of Run Summary to link it in chat, or ctrl-click to preview it.**"] = "**공략 요약에서 아이템을 Shift+클릭하면 대화창에 링크하고, Ctrl+클릭하면 미리 봅니다.**",
-    ["**Special Loot on the End of Run Summary shows each item in its own quality color and icon**, and trash and event drops will say where they drop."] = "**공략 요약의 특별 전리품이 각 아이템을 고유한 품질 색상과 아이콘으로 표시하며**, 잡몹 및 이벤트 전리품은 획득 위치를 표시합니다.",
-    ["**The Skip prompt's question uses the font you picked in Settings.**"] = "**건너뛰기 확인 창의 질문이 설정에서 고른 글꼴을 사용합니다.**",
     ["Attumen"] = "어튜멘",
     ["Banquet Hall"] = "연회장",
     ["Failed"] = "실패",
@@ -2336,8 +2329,6 @@ RR.LocaleTables.koKR = {
     ["The Master's Terrace"] = "주인의 테라스",
     ["Upper Broken Stair"] = "부서진 계단 상층",
 
-    ["**Brazilian Portuguese route notes read properly.** 532 notes and labels, mostly in the older raids, had English words left in them or broken grammar."] = "**브라질 포르투갈어 경로 안내가 올바르게 표시됩니다.** 주로 예전 공격대의 안내와 라벨 532개에 영어 단어가 남아 있거나 문법이 어긋나 있었습니다.",
-    ["**German text uses the formal \"Ihr\" throughout**, as the rest of RetroRuns does; 60 lines, mostly route notes in the Classic raids, used \"du\"."] = "**독일어 텍스트가 RetroRuns의 다른 부분처럼 모두 존댓말 \"Ihr\"를 사용합니다**. 주로 클래식 공격대 경로 안내인 60줄이 \"du\"를 사용하고 있었습니다.",
 
     ["**Court of Stars is routed**, finishing the Legion dungeons. During the spy hunt, the panel builds the spy's profile from each Chatty Rumormonger's clue, so you know exactly which Suspicious Noble to accuse."] = "**별의 궁정에 경로가 추가되어** 군단 던전이 모두 완성되었습니다. 첩자 찾기 중에는 창이 수다쟁이 호사가마다 얻은 단서로 첩자의 인상착의를 정리해 주므로, 어떤 의심스러운 귀족을 고발해야 하는지 정확히 알 수 있습니다.",
     ["**Karazhan's Opera Hall loot is tagged to each boss in the tmog browser.**"] = "**카라잔 오페라 극장의 전리품이 형상변환 브라우저에서 우두머리별로 표시됩니다.**",
@@ -2401,6 +2392,11 @@ RR.LocaleTables.koKR = {
     ["The Drain"] = "배수로",
 
     ["**The minimap route is gone.** Blizzard's latest update stops addons from measuring distances inside instances, so the route can no longer find you there. Routes on the world map are unchanged."] = "**미니맵 경로가 제거되었습니다.** 블리자드의 최신 업데이트로 애드온이 인스턴스 안에서 거리를 측정할 수 없게 되어, 더 이상 그곳에서 경로가 위치를 찾을 수 없습니다. 세계 지도의 경로는 그대로입니다.",
+
+    ["**The raid list only shows the Timewalking hourglass where a raid offers it.** An expansion heading on the RAID list wears the hourglass only when one of its raids has a Timewalking version."] = "**공격대 목록에서는 시간여행을 제공하는 공격대가 있을 때만 시간여행 모래시계가 표시됩니다.** 공격대 목록의 확장팩 제목은 해당 확장팩의 공격대 중 하나에 시간여행 버전이 있을 때만 모래시계를 표시합니다.",
+    ["**The Timewalking hourglass ignores which month the calendar is showing.** Paging the game's calendar to another month no longer throws off the days remaining."] = "**시간여행 모래시계가 달력에 표시된 달의 영향을 받지 않습니다.** 게임 달력을 다른 달로 넘겨도 남은 일수가 더 이상 틀어지지 않습니다.",
+    ["**The Timewalking hourglass keeps its end date on changeover day.** When one Timewalking week runs straight into the next, the hourglass no longer turns white and loses its date on the day they hand over."] = "**주간이 바뀌는 날에도 시간여행 모래시계가 종료 날짜를 유지합니다.** 시간여행 주간이 다음 주간으로 바로 이어질 때, 그날 모래시계가 더 이상 흰색으로 바뀌거나 날짜가 사라지지 않습니다.",
+    ["**The Timewalking tooltip keeps its end date on one line.**"] = "**시간여행 툴팁의 종료 날짜가 한 줄로 표시됩니다.**",
 
     -- Route content translations
     ["%d/%d Constructs Remaining"] = "남은 피조물 %d/%d",

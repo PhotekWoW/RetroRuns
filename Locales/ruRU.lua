@@ -1529,13 +1529,6 @@ RR.LocaleTables.ruRU = {
     ["Smashspite"] = "Хмуродроб",
 
     ["(reset dungeon to retry)"] = "(сбросьте подземелье, чтобы попробовать снова)",
-    ["**A mount you already own no longer shows as \"Unlocked This Run\"** after a login or reload."] = "**Средство передвижения, которое у вас уже есть, больше не отображается как «Открыто в этом забеге»** после входа в игру или перезагрузки интерфейса.",
-    ["**Entering a dungeon or raid no longer flashes the panel you had open outside.** It opens with the route."] = "**При входе в подземелье или рейд окно, открытое снаружи, больше не мелькает на экране.** Оно открывается вместе с маршрутом.",
-    ["**Nightbane on Mythic Return to Karazhan:** Want to farm the mount but don't want to hassle with learning how to spawn Nightbane? We've got step by step routing to get you there without thinking."] = "**Ночная Погибель в эпохальном Возвращении в Каражан:** Хотите добыть средство передвижения, но не хочется разбираться, как призвать Ночную Погибель? Наш пошаговый маршрут доведет вас туда без лишних раздумий.",
-    ["**Return to Karazhan is routed**, including the Opera Hall play of the week."] = "**Маршрут появился в Возвращении в Каражан**, включая спектакль недели в Оперном зале.",
-    ["**Shift-click an item on the End of Run Summary to link it in chat, or ctrl-click to preview it.**"] = "**Shift+щелчок по предмету в итогах забега добавляет ссылку в чат, Ctrl+щелчок открывает предпросмотр.**",
-    ["**Special Loot on the End of Run Summary shows each item in its own quality color and icon**, and trash and event drops will say where they drop."] = "**Раздел «Особая добыча» в итогах забега показывает каждый предмет в цвете его качества и с его значком**, а для добычи с треша и событий будет указано, где она выпадает.",
-    ["**The Skip prompt's question uses the font you picked in Settings.**"] = "**Вопрос в окне пропуска босса использует шрифт, выбранный в настройках.**",
     ["Attumen"] = "Аттумен",
     ["Banquet Hall"] = "Пиршественный зал",
     ["Failed"] = "Провал",
@@ -1550,8 +1543,6 @@ RR.LocaleTables.ruRU = {
     ["The Master's Terrace"] = "Терраса Медива",
     ["Upper Broken Stair"] = "Верх разрушенной лестницы",
 
-    ["**Brazilian Portuguese route notes read properly.** 532 notes and labels, mostly in the older raids, had English words left in them or broken grammar."] = "**Подсказки маршрута на бразильском португальском теперь читаются правильно.** В 532 подсказках и подписях, в основном в старых рейдах, оставались английские слова или грамматические ошибки.",
-    ["**German text uses the formal \"Ihr\" throughout**, as the rest of RetroRuns does; 60 lines, mostly route notes in the Classic raids, used \"du\"."] = "**Немецкие тексты везде используют вежливое «Ihr»**, как и весь RetroRuns; 60 строк, в основном подсказки маршрута в классических рейдах, использовали «du».",
 
     ["**Court of Stars is routed**, finishing the Legion dungeons. During the spy hunt, the panel builds the spy's profile from each Chatty Rumormonger's clue, so you know exactly which Suspicious Noble to accuse."] = "**Маршрут появился в Квартале Звезд**, и теперь маршруты есть во всех подземельях Legion. Во время поиска шпиона панель составляет его портрет по уликам каждого болтливого сплетника, чтобы вы точно знали, какого подозрительного дворянина обвинить.",
     ["**Karazhan's Opera Hall loot is tagged to each boss in the tmog browser.**"] = "**Добыча из Оперного зала Каражана в браузере трансмогрификации помечена по боссам.**",
@@ -1615,6 +1606,11 @@ RR.LocaleTables.ruRU = {
     ["The Drain"] = "Стоки",
 
     ["**The minimap route is gone.** Blizzard's latest update stops addons from measuring distances inside instances, so the route can no longer find you there. Routes on the world map are unchanged."] = "**Маршрута на мини-карте больше нет.** Последнее обновление Blizzard не позволяет аддонам измерять расстояния внутри подземелий, поэтому маршрут больше не может определить там ваше местоположение. Маршруты на карте мира не изменились.",
+
+    ["**The raid list only shows the Timewalking hourglass where a raid offers it.** An expansion heading on the RAID list wears the hourglass only when one of its raids has a Timewalking version."] = "**Список рейдов показывает песочные часы Путешествий во времени только там, где есть рейд с Путешествием во времени.** Заголовок дополнения в списке РЕЙД получает песочные часы, только если у одного из его рейдов есть версия Путешествий во времени.",
+    ["**The Timewalking hourglass ignores which month the calendar is showing.** Paging the game's calendar to another month no longer throws off the days remaining."] = "**Песочные часы Путешествий во времени больше не зависят от месяца, открытого в календаре.** Если вы пролистаете игровой календарь на другой месяц, число оставшихся дней больше не собьется.",
+    ["**The Timewalking hourglass keeps its end date on changeover day.** When one Timewalking week runs straight into the next, the hourglass no longer turns white and loses its date on the day they hand over."] = "**Песочные часы Путешествий во времени сохраняют дату окончания в день смены недели.** Когда одна неделя Путешествий во времени сразу переходит в следующую, песочные часы больше не становятся белыми и не теряют дату в этот день.",
+    ["**The Timewalking tooltip keeps its end date on one line.**"] = "**Подсказка Путешествий во времени показывает дату окончания в одну строку.**",
 
     -- Route content translations
     ["%d/%d Constructs Remaining"] = "Осталось конструкций: %d/%d",

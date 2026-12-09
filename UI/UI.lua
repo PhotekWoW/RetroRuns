@@ -3237,7 +3237,8 @@ local function AcquirePillHoverFrame()
                 end
                 line = (RR.L["Timewalking until %s"]):format(when)
             end
-            GameTooltip:AddLine(line, 1, 1, 1, true)
+            -- Unwrapped: one line in every locale.
+            GameTooltip:AddLine(line, 1, 1, 1, false)
             if days then
                 local r, g, b = 0.4, 0.9, 0.45
                 if days <= UI.TIMEWALKING_DAYS_LAST then
@@ -12794,10 +12795,19 @@ local function BuildIdleListRows()
     -- the row's text opens with a button-wide spacer so the button has
     -- room without overlapping the text.
     local function emitExpansion(exp, instances)
+        -- The heading's hourglass needs an instance in this list that runs Timewalking.
+        local offersTimewalking = false
+        for _, instance in ipairs(instances) do
+            if RR:InstanceOffersTimewalking(instance) then
+                offersTimewalking = true
+                break
+            end
+        end
         table.insert(rows, {
             kind     = "expansionHeader",
             exp      = exp,
             expanded = isExpanded(exp),
+            offersTimewalking = offersTimewalking,
             -- Routed dungeons the account has not opened this expansion
             -- for since they shipped; the header wears NEW until then.
             newInstances = dungeonMode and RR:UnseenRoutedDungeons(instances) or nil,
@@ -13122,7 +13132,8 @@ RefreshIdleList = function()
                 -- A trailing marker on the live Timewalking expansion. Called inline,
                 -- not hoisted: UI.lua sits at the 200-local ceiling.
                 local twMark, twDays = "", nil
-                if row.exp == RR:GetActiveTimewalkingExpansion() then
+                if row.offersTimewalking
+                    and row.exp == RR:GetActiveTimewalkingExpansion() then
                     twDays = RR:GetTimewalkingEnd()
                     twMark = " " .. UI.TimewalkingMarker(twDays)
                 end

@@ -2220,13 +2220,6 @@ RR.LocaleTables.deDE = {
     ["Smashspite"] = "Stachelfaust",
 
     ["(reset dungeon to retry)"] = "(Dungeon zurücksetzen für einen neuen Versuch)",
-    ["**A mount you already own no longer shows as \"Unlocked This Run\"** after a login or reload."] = "**Ein Reittier, das Ihr bereits besitzt, erscheint nicht mehr unter „Diesmal freigeschaltet“**, nachdem Ihr Euch angemeldet oder die Oberfläche neu geladen habt.",
-    ["**Entering a dungeon or raid no longer flashes the panel you had open outside.** It opens with the route."] = "**Beim Betreten eines Dungeons oder Schlachtzugs blitzt das Fenster, das Ihr draußen geöffnet hattet, nicht mehr kurz auf.** Es öffnet sich mit der Route.",
-    ["**Nightbane on Mythic Return to Karazhan:** Want to farm the mount but don't want to hassle with learning how to spawn Nightbane? We've got step by step routing to get you there without thinking."] = "**Schrecken der Nacht in Rückkehr nach Karazhan (mythisch):** Ihr wollt das Reittier farmen, habt aber keine Lust zu lernen, wie man Schrecken der Nacht beschwört? Wir führen Euch Schritt für Schritt dorthin, ganz ohne Nachdenken.",
-    ["**Return to Karazhan is routed**, including the Opera Hall play of the week."] = "**Rückkehr nach Karazhan hat jetzt eine Route**, einschließlich des Stücks der Woche im Opernsaal.",
-    ["**Shift-click an item on the End of Run Summary to link it in chat, or ctrl-click to preview it.**"] = "**Klickt mit gedrückter Umschalttaste auf einen Gegenstand in der Durchlauf-Zusammenfassung, um ihn im Chat zu verlinken, oder mit gedrückter Strg-Taste, um eine Vorschau zu sehen.**",
-    ["**Special Loot on the End of Run Summary shows each item in its own quality color and icon**, and trash and event drops will say where they drop."] = "**Besondere Beute in der Durchlauf-Zusammenfassung zeigt jeden Gegenstand in seiner eigenen Qualitätsfarbe und mit seinem Symbol**, und bei Trash- und Event-Beute steht dabei, wo sie fällt.",
-    ["**The Skip prompt's question uses the font you picked in Settings.**"] = "**Die Frage der Überspringen-Abfrage verwendet die Schriftart, die Ihr in den Einstellungen gewählt habt.**",
     ["Attumen"] = "Attumen",
     ["Banquet Hall"] = "Bankettsaal",
     ["Failed"] = "Gescheitert",
@@ -2241,8 +2234,6 @@ RR.LocaleTables.deDE = {
     ["The Master's Terrace"] = "Terrasse des Meisters",
     ["Upper Broken Stair"] = "Obere Eingestürzte Treppe",
 
-    ["**Brazilian Portuguese route notes read properly.** 532 notes and labels, mostly in the older raids, had English words left in them or broken grammar."] = "**Die Routennotizen auf brasilianischem Portugiesisch lesen sich jetzt richtig.** 532 Notizen und Beschriftungen, vor allem in den älteren Schlachtzügen, enthielten noch englische Wörter oder fehlerhafte Grammatik.",
-    ["**German text uses the formal \"Ihr\" throughout**, as the rest of RetroRuns does; 60 lines, mostly route notes in the Classic raids, used \"du\"."] = "**Deutsche Texte verwenden durchgehend das förmliche „Ihr“**, wie der Rest von RetroRuns; 60 Zeilen, vor allem Routennotizen in den Classic-Schlachtzügen, verwendeten „du“.",
 
     ["**Court of Stars is routed**, finishing the Legion dungeons. During the spy hunt, the panel builds the spy's profile from each Chatty Rumormonger's clue, so you know exactly which Suspicious Noble to accuse."] = "**Der Hof der Sterne hat jetzt eine Route**, damit sind alle Legion-Dungeons fertig. Während der Spionsuche erstellt das Fenster aus dem Hinweis jeder Geschwätzigen Plaudertasche ein Profil des Spions, damit Ihr genau wisst, welchen Verdächtigen Adligen Ihr beschuldigen müsst.",
     ["**Karazhan's Opera Hall loot is tagged to each boss in the tmog browser.**"] = "**Die Beute aus Karazhans Opernsaal ist im Transmog-Browser dem jeweiligen Boss zugeordnet.**",
@@ -2306,6 +2297,11 @@ RR.LocaleTables.deDE = {
     ["The Drain"] = "Der Abfluss",
 
     ["**The minimap route is gone.** Blizzard's latest update stops addons from measuring distances inside instances, so the route can no longer find you there. Routes on the world map are unchanged."] = "**Die Route auf der Minikarte gibt es nicht mehr.** Das neueste Update von Blizzard verhindert, dass Addons innerhalb von Instanzen Entfernungen messen, daher kann die Route Euch dort nicht mehr finden. Die Routen auf der Weltkarte bleiben unverändert.",
+
+    ["**The raid list only shows the Timewalking hourglass where a raid offers it.** An expansion heading on the RAID list wears the hourglass only when one of its raids has a Timewalking version."] = "**Die Schlachtzugsliste zeigt die Sanduhr der Zeitwanderung nur dort, wo ein Schlachtzug Zeitwanderung anbietet.** Eine Erweiterungsüberschrift in der RAID-Liste trägt die Sanduhr nur, wenn einer ihrer Schlachtzüge eine Zeitwanderungsversion hat.",
+    ["**The Timewalking hourglass ignores which month the calendar is showing.** Paging the game's calendar to another month no longer throws off the days remaining."] = "**Die Sanduhr der Zeitwanderung ist unabhängig davon, welchen Monat der Kalender anzeigt.** Wenn Ihr im Kalender des Spiels zu einem anderen Monat blättert, bringt das die verbleibenden Tage nicht mehr durcheinander.",
+    ["**The Timewalking hourglass keeps its end date on changeover day.** When one Timewalking week runs straight into the next, the hourglass no longer turns white and loses its date on the day they hand over."] = "**Die Sanduhr der Zeitwanderung behält am Wechseltag ihr Enddatum.** Wenn eine Zeitwanderungswoche direkt in die nächste übergeht, wird die Sanduhr am Tag des Wechsels nicht mehr weiß und verliert ihr Datum nicht mehr.",
+    ["**The Timewalking tooltip keeps its end date on one line.**"] = "**Der Tooltip der Zeitwanderung zeigt sein Enddatum in einer Zeile.**",
 
     -- Route content translations
     ["%d/%d Constructs Remaining"] = "%d/%d Konstrukte verbleiben",
