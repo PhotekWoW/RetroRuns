@@ -617,11 +617,12 @@ AddDropdown(pageAppearance, RR.L["Body Font"], {
 
 -- Toaster
 -- A read-only Status line states the live truth (Active / Off / Travel to a
--- Supported Raid). Below it, an Enable | Disable button pair sets the toast
--- preference, followed by indented On | Off sub-preferences (Loot Summary,
--- Hide Blizzard Boss Banner, Coin SFX). The selected button in each pair is
+-- Supported Instance / Disabled in Timewalking or a holiday queue). Below it,
+-- an Enable | Disable button pair sets the toast preference, followed by
+-- indented On | Off sub-preferences (Loot Summary, Hide Blizzard Boss Banner,
+-- Coin SFX). The selected button in each pair is
 -- underlined to signal it is the active choice (and that these are clickable).
-local COLOR_AMBER    = { 1.00, 0.55, 0.20 }   -- "travel to a supported raid"
+local COLOR_AMBER    = { 1.00, 0.55, 0.20 }   -- "travel to...", "disabled in..."
 local COLOR_GREEN    = { 0.40, 0.90, 0.45 }   -- "active"
 local COLOR_RED      = { 0.95, 0.35, 0.35 }   -- "manually disabled"
 local STATUS_FONT_SIZE = 13   -- Active Status value only: "Travel to a
@@ -1250,6 +1251,187 @@ AddToggle(pageMap, RR.L["Enhanced Boss Icons:"], 0,
     { hintTitle = RR.L["Enhanced Boss Icons"],
       hint = RR.L["When hovering a boss icon, you will see the collection status for each item the boss drops"] })
 
+-- Route colors: a swatch per color. A click opens the game's color picker,
+-- and Cancel puts the saved color back.
+local routeColorSwatches = {}
+local routePreview, routePresetDropdown
+
+local function RepaintRouteColors()
+    for _, swatch in ipairs(routeColorSwatches) do swatch:RR_Refresh() end
+    if routePresetDropdown then routePresetDropdown.RR_Refresh() end
+    if routePreview then routePreview:Refresh() end
+    RepaintMapOverlay()
+end
+
+-- Route color presets: a line color and an arrow color each. RetroRuns is
+-- the brand pair, saved as no pick at all.
+local function Hex(hex)
+    return { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255,
+             tonumber(hex:sub(5, 6), 16) / 255 }
+end
+
+local ROUTE_PRESETS = {
+    { value = "retroruns", text = RR.L["RetroRuns (Default)"], line = COLOR_PINK, arrow = COLOR_CYAN,
+      brand = true },
+    { value = "matrix",   text = RR.L["Matrix"], line = { 0.00, 0.75, 0.25 }, arrow = { 0.00, 0.00, 0.00 } },
+    { value = "horde",    text = FACTION_HORDE or "Horde",
+      line = { 0.80, 0.08, 0.08 }, arrow = { 1.00, 0.78, 0.10 } },
+    { value = "alliance", text = FACTION_ALLIANCE or "Alliance",
+      line = { 0.12, 0.35, 0.90 }, arrow = { 1.00, 0.78, 0.10 } },
+    { value = "fel",      text = RR.L["Fel"],   line = { 0.40, 0.85, 0.05 }, arrow = { 0.45, 0.15, 0.75 } },
+    { value = "frost",    text = RR.L["Frost"], line = { 0.20, 0.55, 0.95 }, arrow = { 0.60, 0.92, 1.00 } },
+    { value = "ember",    text = RR.L["Ember"], line = { 1.00, 0.40, 0.05 }, arrow = { 1.00, 0.88, 0.25 } },
+    { value = "void",     text = RR.L["Void"],  line = { 0.50, 0.15, 0.85 }, arrow = { 1.00, 0.35, 0.80 } },
+    { value = "portal",   text = RR.L["Portal"],        line = Hex("008CFF"), arrow = Hex("FF7900") },
+    { value = "emerald",  text = RR.L["Emerald Dream"], line = Hex("00BFA5"), arrow = Hex("D4FF00") },
+    { value = "bloodmoon", text = RR.L["Blood Moon"],   line = Hex("DC143C"), arrow = Hex("F8FAFC") },
+    { value = "lightforged", text = RR.L["Lightforged"], line = Hex("FFB800"), arrow = Hex("FFF4CF") },
+    { value = "darkiron", text = RR.L["Dark Iron"],     line = Hex("383E49"), arrow = Hex("FF9D00") },
+}
+
+local function SameColor(first, second)
+    for channel = 1, 3 do
+        if math.abs(first[channel] - second[channel]) > 0.002 then return false end
+    end
+    return true
+end
+
+-- The preset the saved colors match, or "custom". Before the map overlay
+-- loads there are no colors to read yet.
+local function CurrentRoutePreset()
+    if not RR.GetRouteColor then return nil end
+    local line = RR:GetRouteColor("routeLineColor")
+    local arrow = RR:GetRouteColor("routeArrowColor")
+    for _, preset in ipairs(ROUTE_PRESETS) do
+        if SameColor(line, preset.line) and SameColor(arrow, preset.arrow) then
+            return preset.value
+        end
+    end
+    return "custom"
+end
+
+local function ApplyRoutePreset(value)
+    for _, preset in ipairs(ROUTE_PRESETS) do
+        if preset.value == value then
+            if preset.brand then
+                RR:SetSetting("routeLineColor", nil)
+                RR:SetSetting("routeArrowColor", nil)
+            else
+                RR:SetSetting("routeLineColor", { preset.line[1], preset.line[2], preset.line[3] })
+                RR:SetSetting("routeArrowColor", { preset.arrow[1], preset.arrow[2], preset.arrow[3] })
+            end
+            RepaintRouteColors()
+            return
+        end
+    end
+end
+
+-- The picker opens above the settings window and goes back to its own
+-- layer when it closes.
+local pickerStrata
+local function OpenRouteColorPicker(key)
+    if not (ColorPickerFrame and ColorPickerFrame.SetupColorPickerAndShow) then return end
+    local before = RR:GetSetting(key)
+    local start = RR:GetRouteColor(key)
+    ColorPickerFrame:SetupColorPickerAndShow({
+        r = start[1], g = start[2], b = start[3],
+        hasOpacity = false,
+        swatchFunc = function()
+            local r, g, b = ColorPickerFrame:GetColorRGB()
+            RR:SetSetting(key, { r, g, b })
+            RepaintRouteColors()
+        end,
+        cancelFunc = function()
+            RR:SetSetting(key, before)
+            RepaintRouteColors()
+        end,
+    })
+    if not pickerStrata then
+        pickerStrata = ColorPickerFrame:GetFrameStrata()
+        ColorPickerFrame:HookScript("OnHide", function(picker)
+            if pickerStrata then
+                picker:SetFrameStrata(pickerStrata)
+                pickerStrata = nil
+            end
+        end)
+    end
+    ColorPickerFrame:SetFrameStrata("FULLSCREEN_DIALOG")
+end
+
+local function AddRouteColorRow(page, label, key)
+    local rowY = pageCursor[page]
+    local lbl = NewText(page, SEG_FONT_SIZE, COLOR_LABEL, label)
+    lbl:SetPoint("TOPLEFT", 0, rowY)
+    lbl:SetJustifyH("LEFT")
+
+    local swatch = CreateFrame("Button", nil, page)
+    swatch:SetSize(44, 16)
+    local edge = swatch:CreateTexture(nil, "BACKGROUND")
+    edge:SetAllPoints()
+    edge:SetColorTexture(COLOR_DIM[1], COLOR_DIM[2], COLOR_DIM[3], 1)
+    local color = swatch:CreateTexture(nil, "ARTWORK")
+    color:SetPoint("TOPLEFT", 2, -2)
+    color:SetPoint("BOTTOMRIGHT", -2, 2)
+    AddToValueColumn(page, swatch, rowY - 1, 0, lbl:GetStringWidth() + 12)
+
+    swatch:SetScript("OnClick", function() OpenRouteColorPicker(key) end)
+    swatch:SetScript("OnEnter", function()
+        edge:SetColorTexture(COLOR_CYAN[1], COLOR_CYAN[2], COLOR_CYAN[3], 1)
+    end)
+    swatch:SetScript("OnLeave", function()
+        edge:SetColorTexture(COLOR_DIM[1], COLOR_DIM[2], COLOR_DIM[3], 1)
+    end)
+    AddRowHint(page, lbl, { swatch }, RR.L["Route Colors"],
+        RR.L["Click to pick a color. Reset Here brings back the RetroRuns colors."])
+
+    function swatch:RR_Refresh()
+        local current = RR:GetRouteColor(key)
+        color:SetColorTexture(current[1], current[2], current[3], 1)
+    end
+    controls[#controls + 1] = swatch
+    routeColorSwatches[#routeColorSwatches + 1] = swatch
+    pageCursor[page] = pageCursor[page] - (CHECK_H + 4)
+end
+
+AddGemDivider(pageMap)
+pageCursor[pageMap] = pageCursor[pageMap] - 14
+
+do
+    -- "Custom" names a pair no preset matches; it is never picked.
+    local options = {}
+    for _, preset in ipairs(ROUTE_PRESETS) do
+        options[#options + 1] = { text = preset.text, value = preset.value }
+    end
+    options[#options + 1] = { text = RR.L["Custom"], value = "custom",
+        disabled = function() return true end }
+    routePresetDropdown = AddDropdown(pageMap, RR.L["Route Color Preset:"], options,
+        CurrentRoutePreset, ApplyRoutePreset)
+end
+
+AddRouteColorRow(pageMap, RR.L["Route Line Color:"], "routeLineColor")
+AddRouteColorRow(pageMap, RR.L["Route Arrow Color:"], "routeArrowColor")
+
+AddToggle(pageMap, RR.L["Animated Map Lines:"], 0,
+    function() return RR:GetSetting("routeComet", true) ~= false end,
+    function(value)
+        RR:SetSetting("routeComet", value)
+        RepaintRouteColors()
+    end,
+    { hintTitle = RR.L["Animated Map Lines"],
+      hint = RR.L["A pulse runs along the route's arrows in the direction of travel. When disabled, the arrows remain static."] })
+
+-- The sample route is drawn by the map overlay, which loads after this file.
+local routePreviewHost = CreateFrame("Frame", nil, pageMap)
+routePreviewHost:SetPoint("TOPLEFT", 0, pageCursor[pageMap])
+routePreviewHost:SetSize(CONTENT_W - 8, 64)
+routePreviewHost:SetScript("OnShow", function(host)
+    if not routePreview and UI.BuildRoutePreview then
+        routePreview = UI.BuildRoutePreview(host)
+    end
+    if routePreview then routePreview:Refresh() end
+end)
+pageCursor[pageMap] = pageCursor[pageMap] - (64 + ROW_GAP)
+
 -- Picker: the same shape as the Toaster page, a read-only Status line, the
 -- Enable | Disable pair, and indented sub-preferences.
 AddPageTitle(pagePicker, RR.L["Pick your difficulty before you zone in."],
@@ -1552,7 +1734,7 @@ local RESET_DEFAULTS = {
     toasterScale = 1.0, toasterLocked = true, toasterAnchor = nil,
     toasterDuration = 5.0, toasterStayUntilClick = false,
     toasterHideBossBanner = true, toasterSound = true,
-    mapPois = true, showCollectedRares = true, enhancedBossIcons = true,
+    mapPois = true, showCollectedRares = true, enhancedBossIcons = true, routeComet = true,
     pickerShowLockouts = true, pickerShowMissing = true, pickerSound = true,
     pickerScale = 1.0, pickerLocked = true, pickerAnchor = nil,
 }
@@ -1567,7 +1749,8 @@ local PAGE_RESET_KEYS = {
                          "toasterHideBossBanner", "toasterSound" },
     [pageCustomize]  = { "toasterScale", "toasterDuration", "toasterStayUntilClick",
                          "toasterLocked", "toasterAnchor" },
-    [pageMap]        = { "mapPois", "showCollectedRares", "enhancedBossIcons" },
+    [pageMap]        = { "mapPois", "showCollectedRares", "enhancedBossIcons",
+                         "routeLineColor", "routeArrowColor", "routeComet" },
     [pagePicker]     = { "pickerShowLockouts", "pickerShowMissing", "pickerSound" },
     [pagePickerCustomize] = { "pickerScale", "pickerLocked", "pickerAnchor" },
 }
@@ -1575,8 +1758,8 @@ local PAGE_RESET_KEYS = {
 -- Reconcile the Toaster tab: the read-only Status word reflects live truth,
 -- and every button pair, on any page, reflects its stored preference.
 RefreshToasterControls = function()
-    local inRaid  = RR.currentRaid ~= nil
-    local enabled = RR:GetSetting("toasterEnabled", false) ~= false
+    local appliesHere = RR:ToasterAppliesHere()
+    local enabled     = RR:GetSetting("toasterEnabled", false) ~= false
 
     -- Resolve the live state once: color + (for the in-panel arrow) direction
     -- and label. Both the in-panel Active Status row and the at-a-glance tab dot
@@ -1584,8 +1767,12 @@ RefreshToasterControls = function()
     local stateColor, arrowUp, labelText
     if not enabled then
         stateColor, arrowUp, labelText = COLOR_RED,   false, RR.L["MANUALLY DISABLED"]
-    elseif inRaid then
+    elseif appliesHere then
         stateColor, arrowUp, labelText = COLOR_GREEN,  true, RR.L["ACTIVE"]
+    elseif RR:IsTimewalkingRun() then
+        stateColor, arrowUp, labelText = COLOR_AMBER, false, RR.L["Disabled in Timewalking"]
+    elseif RR:IsHolidayQueueRun() then
+        stateColor, arrowUp, labelText = COLOR_AMBER, false, RR.L["Disabled in Holiday Events"]
     else
         stateColor, arrowUp, labelText = COLOR_AMBER, false, RR.L["Travel to a Supported Instance"]
     end
@@ -1654,6 +1841,9 @@ local function ResetKeys(keys)
     if UI.PickerBar then
         if reset.pickerLocked then UI.PickerBar.Lock() end
         UI.PickerBar.Refresh()
+    end
+    if reset.routeLineColor or reset.routeArrowColor or reset.routeComet then
+        RepaintRouteColors()
     end
     RefreshAllControls()
 end

@@ -15,11 +15,12 @@ RetroRuns_DungeonData[1022] = {
     difficultyModel   = "dungeonTiered",
     availableDifficulties = { 14, 15, 16 },
     patch             = "8.0.1",
+    routedIn          = "3.6.2",
 
     entrance = {
         mapID = 863,
-        x     = 0.5108,
-        y     = 0.6429,
+        x     = 0.5140,
+        y     = 0.6490,
     },
 
     gloryMeta = {
@@ -88,6 +89,7 @@ RetroRuns_DungeonData[1022] = {
             name               = "Unbound Abomination",
             journalEncounterID = 2158,
             dungeonEncounterID = 2123,
+            soloTip            = "Kill adds to keep advancing the fight until he's dead.",
             achievements       = {
                 { id = 12499, name = "Sporely Alive", meta = true, soloable = "yes" },
             },
@@ -105,6 +107,115 @@ RetroRuns_DungeonData[1022] = {
             },
             specialLoot = {
                 { id = 160829, kind = "mount", name = "Underrot Crawg Harness" },
+            },
+        },
+    },
+
+    exitNote    = "Talk to ^Brann Bronzebeard^ to be teleported back to the entrance.",
+    minExitNote = "Talk to Brann for teleport",
+
+    routing = {
+        -- 1. Elder Leaxa (boss 1).
+        {
+            step      = 1,
+            priority  = 1,
+            bossIndex = 1,
+            title     = "Elder Leaxa",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1041 },
+                    kind    = "path",
+                    note    = "After zoning in, take either path ahead to reach ^Elder Leaxa^.",
+                    minNote = "Ahead to Elder Leaxa",
+                    points  = {
+                        { 0.454, 0.880 },
+                        { 0.457, 0.844 },
+                        { 0.452, 0.790 },
+                        { 0.442, 0.756 },
+                        { 0.425, 0.715 },
+                        { 0.418, 0.677 },
+                        { 0.431, 0.636 },
+                        { 0.426, 0.594 },
+                        { 0.458, 0.555 },
+                    },
+                },
+            },
+        },
+        -- 2. Cragmaw the Infested (boss 2).
+        {
+            step      = 2,
+            priority  = 1,
+            bossIndex = 2,
+            title     = "Cragmaw the Infested",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1041 },
+                    kind    = "path",
+                    note    = "After killing ^Elder Leaxa^, exit east and continue until you reach ^Cragmaw the Infested^.",
+                    minNote = "East to Cragmaw",
+                    points  = {
+                        { 0.506, 0.526 },
+                        { 0.547, 0.530 },
+                        { 0.615, 0.606 },
+                        { 0.704, 0.557 },
+                    },
+                },
+            },
+        },
+        -- 3. Sporecaller Zancha (boss 3).
+        {
+            step      = 3,
+            priority  = 1,
+            bossIndex = 3,
+            title     = "Sporecaller Zancha",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1041 },
+                    kind    = "path",
+                    note    = "After defeating ^Cragmaw the Infested^, continue north to ^Sporecaller Zancha^.",
+                    minNote = "North to Sporecaller",
+                    points  = {
+                        { 0.753, 0.504 },
+                        { 0.773, 0.457 },
+                        { 0.766, 0.338 },
+                        { 0.676, 0.289 },
+                    },
+                },
+            },
+        },
+        -- 4. Unbound Abomination (boss 4), past the dead end and down to
+        --    Ruin's Descent.
+        {
+            step      = 4,
+            priority  = 1,
+            bossIndex = 4,
+            title     = "Unbound Abomination",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1041 },
+                    kind    = "path",
+                    note    = "After killing ^Sporecaller Zancha^, follow the path west and kill the two ^Faceless Corruptor^ at the dead end. Walk ahead to be transported to ^Ruin's Descent^.",
+                    minNote = "West to dead end, kill Faceless Corruptors",
+                    points  = {
+                        { 0.613, 0.279 },
+                        { 0.572, 0.288 },
+                        { 0.554, 0.354 },
+                        { 0.469, 0.337 },
+                        { 0.437, 0.237 },
+                        { 0.402, 0.207 },
+                    },
+                },
+                {
+                    when    = { mapID = 1042 },
+                    kind    = "path",
+                    note    = "After teleporting, kill ^Unbound Abomination^.",
+                    minNote = "Kill Unbound Abomination",
+                    points  = { },
+                },
             },
         },
     },

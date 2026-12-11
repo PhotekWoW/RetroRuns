@@ -11292,12 +11292,12 @@ function UI.RefreshFooterStatus()
 
     if instanceLimit then instanceLimit:Hide() end
     toastStatus:Show()
-    local enabled = RR:GetSetting("toasterEnabled", false) ~= false
-    local inRaid  = RR.currentRaid ~= nil
+    local enabled     = RR:GetSetting("toasterEnabled", false) ~= false
+    local appliesHere = RR:ToasterAppliesHere()
     local color, up
     if not enabled then
         color, up = { 0.95, 0.35, 0.35 }, false   -- red, down
-    elseif inRaid then
+    elseif appliesHere then
         color, up = { 0.40, 0.90, 0.45 }, true     -- green, up
     else
         color, up = { 1.00, 0.55, 0.20 }, false    -- amber, down

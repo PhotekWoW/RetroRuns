@@ -530,7 +530,7 @@ RetroRuns_DungeonData[184] = {
                 {
                     when    = { mapID = 401, subZone = "Bronze Dragonshrine" },
                     kind    = "path",
-                    note    = "After landing in ^Bronze Dragonshrine^, move ahead to engage ^Murozond^. Clear trash to activate the encounter.",
+                    note    = "After landing in ^Bronze Dragonshrine^, move ahead to engage ^Murozond^. Clear trash around the giant hourglass to activate the encounter.",
                     minNote = "Clear trash for Murozond",
                     points  = { },
                 },

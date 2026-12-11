@@ -240,16 +240,27 @@ local CHAT_PREFIX = "|cff4DCCFFR|cffF259C7R|r|cff7f7f7f:|r|r "
 -- surfaced in the toaster debug dump. Sized to hold a full loot burst
 -- so no decision points are lost between the drop and the dump.
 local TRACE_MAX = 200
-local Trace = {}
+local earlyTrace = {}
+
+-- The ring lives in the saved variables, so a /reload keeps it; a fresh
+-- login empties it along with the zone log.
+local function TraceRing()
+    if not RetroRunsDB then return earlyTrace end
+    RetroRunsDB.toasterTrace = RetroRunsDB.toasterTrace or {}
+    return RetroRunsDB.toasterTrace
+end
+
 local function T(msg)
     -- Millisecond timestamps. At 0.1s resolution an appearance event and
     -- the secret system line it triggers land on the same printed tick,
     -- hiding their true ordering; %.3f exposes whether the line precedes
     -- or follows the window-arm on the same frame, which distinguishes a
     -- filter-pipeline bypass from a window-arm race.
-    Trace[#Trace + 1] = ("%.3f  %s"):format(GetTime and GetTime() or 0, msg)
-    if #Trace > TRACE_MAX then
-        table.remove(Trace, 1)
+    local ring = TraceRing()
+    ring[#ring + 1] = ("%s %.3f  %s"):format(date and date("%H:%M:%S") or "",
+        GetTime and GetTime() or 0, msg)
+    while #ring > TRACE_MAX do
+        table.remove(ring, 1)
     end
 end
 
@@ -2410,8 +2421,9 @@ QualityColoredLink = function(link)
     local _, _, _, hexStr = C_Item.GetItemQualityColor(quality)
     if not hexStr then return link end
 
-    -- Strip a leading |cXXXXXXXX and a trailing |r if present, then rewrap.
-    local bare = link:gsub("^|c%x%x%x%x%x%x%x%x", ""):gsub("|r$", "")
+    -- Strip a leading color code (|cXXXXXXXX or the named |cnIQ4:) and a
+    -- trailing |r if present, then rewrap.
+    local bare = link:gsub("^|c%x%x%x%x%x%x%x%x", ""):gsub("^|cn[^:|]+:", ""):gsub("|r$", "")
     return "|c" .. hexStr .. bare .. "|r"
 end
 
@@ -2449,6 +2461,7 @@ local function ShowVendorList(id)
             -- rebuilt link / name.
             local shown = it.link
                 or (it.itemID and select(2, C_Item.GetItemInfo("item:" .. it.itemID)))
+            shown = shown and QualityColoredLink(shown)
                 or (it.name and ("|cffa335ee[" .. it.name .. "]|r"))
                 or ("item " .. tostring(it.itemID))
             RR:Print("  " .. shown .. NewTag())
@@ -2458,7 +2471,9 @@ local function ShowVendorList(id)
             if not shown and it.itemID then
                 shown = select(2, C_Item.GetItemInfo("item:" .. it.itemID))
             end
-            if not shown then
+            if shown then
+                shown = QualityColoredLink(shown)
+            else
                 shown = (it.name and it.name ~= "" and it.name) or "Special loot"
             end
             -- specialKind is stored in English (it is a data value, compared
@@ -2649,11 +2664,14 @@ FlushReputation = function()
     RR:Print(RR.FormatReputationSummaryLine(#rows, id))
 end
 
--- Pull the item link out of a CHAT_MSG_LOOT message ("You receive loot: |c..|h[..]|h|r").
+-- Pull the item link out of a CHAT_MSG_LOOT message, its color code included:
+-- the named kind ("|cnIQ4:|Hitem:..|h[..]|h|r") or the hex kind ("|cffa335ee").
 local function ExtractItemLink(msg)
     if not msg then return nil end
     if issecretvalue and issecretvalue(msg) then return nil end
-    return msg:match("(|c%x+|Hitem:.-|h.-|h|r)") or msg:match("(|Hitem:.-|h.-|h|r)")
+    return msg:match("(|cn[^:|]+:|Hitem:.-|h.-|h|r)")
+        or msg:match("(|c%x+|Hitem:.-|h.-|h|r)")
+        or msg:match("(|Hitem:.-|h.-|h|r)")
 end
 
 local function OnLootBracket(_, event, ...)
@@ -2815,9 +2833,16 @@ local function DeactivateToaster()
     -- Chat filter left installed; inert when M.enabled is false.
 end
 
--- True when the player is in a RetroRuns-supported raid.
+-- True in a RetroRuns-supported instance, except in a Timewalking or holiday
+-- boss queue run.
 local function InRaidContext()
     return RR.currentRaid ~= nil
+        and not (RR:IsTimewalkingRun() or RR:IsHolidayQueueRun())
+end
+
+-- True where the Toaster runs once switched on.
+function RR:ToasterAppliesHere()
+    return InRaidContext()
 end
 
 -- Dump the lifecycle trace and live gate state to the copy window.
@@ -2827,6 +2852,7 @@ function RR:ToasterDebug()
     add("== Toaster state ==")
     add("enabled        = " .. tostring(M.enabled))
     add("currentRaid    = " .. tostring(RR.currentRaid and RR.currentRaid.name or "nil"))
+    add("applies here   = " .. tostring(RR:ToasterAppliesHere()))
     add("capturing      = " .. tostring(Summary.capturing))
     add(("loot lines     = %d of %d counted"):format(Summary.received, Summary.expected))
     add("windowOpen     = " .. tostring(Summary.windowOpen))
@@ -2866,10 +2892,11 @@ function RR:ToasterDebug()
     end
     add("")
     add("== Recent trace (oldest first) ==")
-    if #Trace == 0 then
-        add("(empty -- no toaster activity recorded since login/reload)")
+    local ring = TraceRing()
+    if #ring == 0 then
+        add("(empty -- no toaster activity recorded since login)")
     else
-        for _, t in ipairs(Trace) do add(t) end
+        for _, t in ipairs(ring) do add(t) end
     end
     RR:ShowCopyWindow("Toaster Debug", table.concat(lines, "\n"))
 end
@@ -2878,7 +2905,7 @@ end
 -- this point. Run right before a loot burst to isolate it from unrelated
 -- system messages that would otherwise fill the bounded ring.
 function RR:ToasterClearTrace()
-    for i = #Trace, 1, -1 do Trace[i] = nil end
+    wipe(TraceRing())
     RR:Print(RR.L["Toaster trace cleared."])
 end
 
@@ -3084,7 +3111,7 @@ function RR:BuildToasterMockup(parent, mockScale)
 end
 
 -- Reconcile runtime state with the master switch + current zone. Activates only
--- when enabled AND in a raid; deactivates otherwise.
+-- when enabled AND RR:ToasterAppliesHere(); deactivates otherwise.
 function RR:RefreshToasterLifecycle()
     local want = self:GetSetting("toasterEnabled", false) and InRaidContext()
     if want and not M.enabled then

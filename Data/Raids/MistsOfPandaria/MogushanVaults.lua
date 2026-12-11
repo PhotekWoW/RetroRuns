@@ -24,8 +24,8 @@ RetroRuns_Data[1008] = {
 
     entrance = {
         mapID = 379,
-        x     = 0.5960,
-        y     = 0.3910,
+        x     = 0.5950,
+        y     = 0.3930,
     },
 
     -- mapID -> world-map dropdown label.

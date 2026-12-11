@@ -1594,6 +1594,17 @@ function RR:SkippedBossesUnreturnable()
     return skipped > 0 and skipped == irreversible
 end
 
+-- Route order: priority first. Ties keep step order, and the copies of one
+-- set step keep member order.
+function RR.StepComesBefore(a, b)
+    local aKey, bKey = a.priority or a.step or 999, b.priority or b.step or 999
+    if aKey ~= bKey then return aKey < bKey end
+    if (a.step or 999) ~= (b.step or 999) then
+        return (a.step or 999) < (b.step or 999)
+    end
+    return (a.setMember or 0) < (b.setMember or 0)
+end
+
 function RR:GetAvailableSteps()
     local results = {}
     local routing = self:GetActiveRouting()
@@ -1618,15 +1629,7 @@ function RR:GetAvailableSteps()
             table.insert(results, step)
         end
     end
-    table.sort(results, function(a, b)
-        local aKey, bKey = a.priority or a.step or 999, b.priority or b.step or 999
-        if aKey ~= bKey then return aKey < bKey end
-        -- Ties keep step order, and the copies of one set step keep member order.
-        if (a.step or 999) ~= (b.step or 999) then
-            return (a.step or 999) < (b.step or 999)
-        end
-        return (a.setMember or 0) < (b.setMember or 0)
-    end)
+    table.sort(results, RR.StepComesBefore)
     return results
 end
 

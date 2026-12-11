@@ -15,6 +15,9 @@ local MAX_ICONS    = 30
 local MAX_LABELS   = 30
 local MAX_RINGS    = 10
 local MAX_CHEVRONS = 200
+-- The walked trail draws from pools of its own.
+local MAX_TRAIL_LINES    = 160
+local MAX_TRAIL_CHEVRONS = 220
 -- Always-on global POIs (vendors, doors/tunnels, hand-authored markers) draw
 -- from their own pool so their indices never collide with the step segments'.
 -- One entry per POI: a multi-spawn rare draws a single area rather than a
@@ -30,8 +33,8 @@ local MAX_MARK_HINTS = 24   -- hover targets over a seg's markers
 -- claims ground the data does not have.
 local SPOT_SIZE = 12
 local SPOT_ALPHA = 0.95
--- INVARIANT: none of these may be a color the ROUTE draws in: line pink
--- (0.95, 0.35, 0.78), chevrons cyan (0.30, 0.80, 1.00).
+-- None of these may be a brand route color: line pink (0.95, 0.35, 0.78),
+-- chevrons cyan (0.30, 0.80, 1.00).
 local SPOT_PALETTE = {
     { 0.800, 0.600, 1.000 },   -- lavender
     { 0.400, 0.930, 0.470 },   -- mint
@@ -60,6 +63,26 @@ local BOSS_PIN_SIZE   = 32     -- Blizzard's Encounter Journal boss pin
 -- overlay pops up says whose it is.
 local RETRO_WORDMARK = "|cffF259C7RETRO|r|cff4DCCFFRUNS|r"
 local RETRO_MARK     = "|cffF259C7R|r|cff4DCCFFR|r"
+
+-- Route colors: the brand pink line and cyan arrows unless the player picks
+-- their own.
+local ROUTE_LINE_DEFAULT  = { 0.95, 0.35, 0.78 }
+local ROUTE_ARROW_DEFAULT = { 0.30, 0.80, 1.00 }
+local TRIANGLE_FILL = "Interface\\AddOns\\RetroRuns\\Media\\Icons\\EndTriangleFill"
+local TRIANGLE_RIM  = "Interface\\AddOns\\RetroRuns\\Media\\Icons\\EndTriangleRim"
+local START_BALL    = "Interface\\MINIMAP\\TempleofKotmogu_ball_cyan"
+
+-- The color saved under "routeLineColor" or "routeArrowColor", or the brand
+-- one when nothing usable is saved. The second value is true for the brand.
+function RR:GetRouteColor(key)
+    local saved = self:GetSetting(key)
+    if type(saved) == "table" and type(saved[1]) == "number"
+        and type(saved[2]) == "number" and type(saved[3]) == "number" then
+        return { saved[1], saved[2], saved[3] }, false
+    end
+    local brand = key == "routeArrowColor" and ROUTE_ARROW_DEFAULT or ROUTE_LINE_DEFAULT
+    return { brand[1], brand[2], brand[3] }, true
+end
 
 local overlay = CreateFrame(
     "Frame", "RetroRunsMapOverlay",
@@ -104,6 +127,9 @@ overlay.spotPois     = {}   -- spotKey -> poi, rebuilt each refresh
 overlay.pinnedSpots  = {}   -- spotKey -> true while a click holds them on
 overlay.poiGlows     = {}   -- brand halo behind a marker that earns one
 overlay.routeGlows   = {}   -- the same halo behind a route POI's marker
+overlay.trailLines    = {}  -- legs already walked, in gray
+overlay.trailChevrons = {}
+overlay.endRims       = {}  -- the end triangle's rim, over its fill in icons
 
 -- Route line: brand pink (UI.lua's C_PINK), paired with cyan chevrons.
 local function MakeLine(parent)
@@ -137,6 +163,24 @@ local function MakeChevron(parent)
     tx:SetSize(18, 18)
     tx:Hide()
     return tx
+end
+
+-- The walked trail: a finished marker's gray, under the live route.
+local function MakeTrailLine(parent)
+    local line = parent:CreateLine(nil, "ARTWORK", nil, -2)
+    line:SetThickness(5)
+    line:SetColorTexture(0.45, 0.45, 0.45, 0.7)
+    line:Hide()
+    return line
+end
+
+local function MakeTrailChevron(parent)
+    local chevron = parent:CreateTexture(nil, "ARTWORK", nil, -1)
+    chevron:SetTexture("Interface\\AddOns\\RetroRuns\\Media\\Icons\\Chevron")
+    chevron:SetVertexColor(0.55, 0.55, 0.55, 0.7)
+    chevron:SetSize(18, 18)
+    chevron:Hide()
+    return chevron
 end
 
 -- Soft halo, the same EpicGlow the toaster haloes an appearance with.
@@ -647,6 +691,9 @@ for i = 1, MAX_GLOBAL_POI  do overlay.poiButtons[i]   = MakePoiButton(overlay) e
 for i = 1, MAX_MARK_HINTS  do overlay.markButtons[i]  = MakeMarkButton(overlay) end
 for i = 1, MAX_GLOBAL_POI do overlay.poiGlows[i]     = MakePoiGlow(overlay)  end
 for i = 1, MAX_ICONS      do overlay.routeGlows[i]   = MakePoiGlow(overlay)  end
+for index = 1, MAX_ICONS          do overlay.endRims[index]       = MakeIcon(overlay)         end
+for index = 1, MAX_TRAIL_LINES    do overlay.trailLines[index]    = MakeTrailLine(overlay)    end
+for index = 1, MAX_TRAIL_CHEVRONS do overlay.trailChevrons[index] = MakeTrailChevron(overlay) end
 
 -------------------------------------------------------------------------------
 -- Helpers
@@ -673,18 +720,95 @@ local function SettleBreaths(pool, lowAlpha, breathes)
     end
 end
 
+-- The chevrons' comet: a bright head runs along the route a beat per chevron,
+-- each chevron fading to the floor behind it, then a pause before the next pass.
+local COMET_BEAT  = 0.11
+local COMET_TAIL  = 1.0
+local COMET_GAP   = 0.6
+local COMET_FLOOR = 0.25
+
+-- One pass per chevron: a fade from full to the floor, then a hold there.
+local function CometFor(chevron)
+    local comet = chevron.comet
+    if not comet then
+        comet = chevron:CreateAnimationGroup()
+        comet:SetLooping("REPEAT")
+        comet.fade = comet:CreateAnimation("Alpha")
+        comet.fade:SetFromAlpha(1.0)
+        comet.fade:SetToAlpha(COMET_FLOOR)
+        comet.fade:SetSmoothing("IN_OUT")
+        comet.fade:SetOrder(1)
+        comet.hold = comet:CreateAnimation("Alpha")
+        comet.hold:SetFromAlpha(COMET_FLOOR)
+        comet.hold:SetToAlpha(COMET_FLOOR)
+        comet.hold:SetOrder(2)
+        chevron.comet = comet
+    end
+    return comet
+end
+
+-- Settles the comet after a repaint. The shown chevrons restart together,
+-- each a beat later than the one before, only when the shown set or the pass
+-- length changed; a repaint never restarts a running comet.
+local function SettleComet(pool)
+    local shown = 0
+    while pool[shown + 1] and pool[shown + 1]:IsShown() do shown = shown + 1 end
+    local period = shown * COMET_BEAT + COMET_GAP
+    local restart = period ~= pool.cometPeriod
+    for index = 1, shown do
+        local comet = pool[index].comet
+        if not (comet and comet:IsPlaying()) then restart = true end
+    end
+    if shown > 0 and restart then
+        local fade = math.min(COMET_TAIL, period - 0.05)
+        for index = 1, shown do
+            local comet = CometFor(pool[index])
+            comet:Stop()
+            comet.fade:SetDuration(fade)
+            comet.hold:SetDuration(period - fade)
+            comet:Play(false, (period - (index - 1) * COMET_BEAT) % period)
+        end
+    end
+    pool.cometPeriod = shown > 0 and period or nil
+    for index = shown + 1, #pool do
+        local comet = pool[index].comet
+        if comet and comet:IsPlaying() then comet:Stop() end
+    end
+end
+
+-- The comet runs unless the player turned it off; then the arrows stand
+-- still at full brightness.
+local function SettleRouteArrows(pool)
+    if RR:GetSetting("routeComet", true) ~= false then
+        SettleComet(pool)
+        return
+    end
+    pool.cometPeriod = nil
+    for _, chevron in ipairs(pool) do
+        local comet = chevron.comet
+        if comet and comet:IsPlaying() then comet:Stop() end
+    end
+end
+
 -------------------------------------------------------------------------------
 -- End marker at `dest`: the triangle, aimed along the polyline's last leg,
 -- or for a seg with endpointKind "skull" the raid-target skull, unrotated --
 -- a die-here shortcut (Antorus's elevator hole, Tomb's Tears of Elune jump).
+-- The triangle is two white layers: its fill in `icon` takes the arrow
+-- color, its rim in `rim` the line color (self.arrowColor, self.lineColor).
 -------------------------------------------------------------------------------
 
-local function PlaceEndMarker(self, icon, pts, dest, W, H, endpointKind)
+local function PlaceEndMarker(self, icon, pts, dest, W, H, endpointKind, rim)
     local skull = endpointKind == "skull"
     icon:SetTexture(skull and "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
-        or "Interface\\AddOns\\RetroRuns\\Media\\Icons\\EndTriangle")
-    -- White tint is a no-op, so the art renders in its own colors.
-    icon:SetVertexColor(1.0, 1.0, 1.0, 1.0)
+        or TRIANGLE_FILL)
+    -- White tint is a no-op, so the skull renders in its own colors.
+    if skull then
+        icon:SetVertexColor(1.0, 1.0, 1.0, 1.0)
+    else
+        local arrow = self.arrowColor or ROUTE_ARROW_DEFAULT
+        icon:SetVertexColor(arrow[1], arrow[2], arrow[3], 1.0)
+    end
     icon:SetSize(24, 24)
     icon:SetDrawLayer("OVERLAY")
     PlaceAt(icon, self, dest[1], dest[2])
@@ -695,18 +819,47 @@ local function PlaceEndMarker(self, icon, pts, dest, W, H, endpointKind)
         if dx ~= 0 or dy ~= 0 then rotation = math.atan2(dx, dy) end
     end
     icon:SetRotation(rotation)
+    if rim then
+        if skull then
+            rim:Hide()
+        else
+            local line = self.lineColor or ROUTE_LINE_DEFAULT
+            rim:SetTexture(TRIANGLE_RIM)
+            rim:SetVertexColor(line[1], line[2], line[3], 1.0)
+            rim:SetSize(24, 24)
+            rim:SetDrawLayer("OVERLAY", 1)
+            PlaceAt(rim, self, dest[1], dest[2])
+            rim:SetRotation(rotation)
+            rim:Show()
+        end
+    end
+end
+
+-- Paints the start dot: the brand arrows keep the cyan ball as drawn, and any
+-- other color tints it gray first so the tint comes out clean.
+local function PaintStartDot(self, icon)
+    icon:SetTexture(START_BALL)
+    if self.arrowIsBrand ~= false then
+        icon:SetDesaturated(false)
+        icon:SetVertexColor(0.2, 1.0, 1.0, 1.0)
+    else
+        local arrow = self.arrowColor
+        icon:SetDesaturated(true)
+        icon:SetVertexColor(arrow[1], arrow[2], arrow[3], 1.0)
+    end
 end
 
 -------------------------------------------------------------------------------
 -- Chevrons along a polyline at a fixed pixel stride, each rotated to face
--- along its segment. Returns how many were consumed from the pool.
+-- along its segment, from `pool` (the live route's by default). Returns how
+-- many were consumed from the pool.
 -------------------------------------------------------------------------------
 
 local CHEVRON_STRIDE_PX  = 25   -- distance between chevrons in pixels
 local CHEVRON_END_PAD_PX = 10   -- skip placement within this many px of either endpoint
 local CHEVRON_MIN_PATH_PX = 70  -- shorter paths skip chevrons entirely
 
-local function PlaceChevronsAlongPath(self, pts, W, H, startChevronIdx)
+local function PlaceChevronsAlongPath(self, pts, W, H, startChevronIdx, pool)
     -- Need at least 2 points to define a direction.
     if not pts or #pts < 2 then return 0 end
 
@@ -755,7 +908,7 @@ local function PlaceChevronsAlongPath(self, pts, W, H, startChevronIdx)
             local px = p[1] + dx * localT
             local py = p[2] + dy * localT
 
-            local ch = self.chevrons[chevronIdx]
+            local ch = (pool or self.chevrons)[chevronIdx]
             if not ch then return placed end
 
             ch:ClearAllPoints()
@@ -783,9 +936,12 @@ function overlay:HideAll()
     -- click. The draw loops and Refresh hide the unused ones.
     for _, pool in ipairs({ self.lines, self.icons, self.chevrons,
         self.poiIcons, self.legendIcons, self.poiLabels, self.poiSpots,
-        self.poiSpotBacks, self.poiSpotRings, self.poiGlows, self.routeGlows }) do
+        self.poiSpotBacks, self.poiSpotRings, self.poiGlows, self.routeGlows,
+        self.trailLines, self.trailChevrons, self.endRims }) do
         HideFrom(pool)
     end
+    -- A recycled icon must not keep a start dot's gray on another marker.
+    for _, icon in ipairs(self.icons) do icon:SetDesaturated(false) end
     -- A recycled label must not keep pulsing on a seg that does not pulse.
     for _, label in ipairs(self.labels) do
         label:Hide()
@@ -1236,13 +1392,159 @@ function overlay:DrawGlobalPOIsForMap(mapID)
     HideFrom(self.poiButtons, iconIdx)
 end
 
+-------------------------------------------------------------------------------
+-- The walked trail. Where two lines run along one hall only the newer one
+-- draws: the live route over the trail, a later leg over an earlier one.
+-- Lines here are polylines in the overlay's own pixels.
+-------------------------------------------------------------------------------
+
+local TRAIL_NEAR_PX    = 9   -- center lines this close share a hall
+local TRAIL_END_PX     = 11  -- a line's own ends never hide another line
+local TRAIL_SAMPLE_PX  = 2
+local TRAIL_MIN_RUN_PX = 8   -- a shorter visible piece is a speck, dropped
+
+-- A polyline with `trim` px cut from each end; nil when nothing is left.
+local function TrimPolyline(points, trim)
+    local arcs, total = { 0 }, 0
+    for index = 2, #points do
+        local from, to = points[index - 1], points[index]
+        total = total + math.sqrt((to[1] - from[1]) ^ 2 + (to[2] - from[2]) ^ 2)
+        arcs[index] = total
+    end
+    if total <= 2 * trim then return nil end
+    local function PointAt(arc)
+        for index = 2, #points do
+            if arc <= arcs[index] then
+                local span = arcs[index] - arcs[index - 1]
+                local fraction = span > 0 and (arc - arcs[index - 1]) / span or 0
+                local from, to = points[index - 1], points[index]
+                return { from[1] + (to[1] - from[1]) * fraction,
+                         from[2] + (to[2] - from[2]) * fraction }
+            end
+        end
+        return points[#points]
+    end
+    local trimmed = { PointAt(trim) }
+    for index = 2, #points - 1 do
+        if arcs[index] > trim and arcs[index] < total - trim then
+            trimmed[#trimmed + 1] = points[index]
+        end
+    end
+    trimmed[#trimmed + 1] = PointAt(total - trim)
+    return trimmed
+end
+
+-- A line that hides others: its pieces, each with bounds widened by the near
+-- distance so most samples are ruled out before any measuring.
+local function MakeBlocker(points)
+    local pieces = {}
+    for index = 2, #points do
+        local from, to = points[index - 1], points[index]
+        pieces[#pieces + 1] = { from[1], from[2], to[1], to[2],
+            math.min(from[1], to[1]) - TRAIL_NEAR_PX, math.max(from[1], to[1]) + TRAIL_NEAR_PX,
+            math.min(from[2], to[2]) - TRAIL_NEAR_PX, math.max(from[2], to[2]) + TRAIL_NEAR_PX }
+    end
+    return pieces
+end
+
+local function NearBlocker(x, y, blockers)
+    for _, pieces in ipairs(blockers) do
+        for _, piece in ipairs(pieces) do
+            if x >= piece[5] and x <= piece[6] and y >= piece[7] and y <= piece[8] then
+                local startX, startY = piece[1], piece[2]
+                local dx, dy = piece[3] - startX, piece[4] - startY
+                local lengthSq = dx * dx + dy * dy
+                local fraction = 0
+                if lengthSq > 0 then
+                    fraction = ((x - startX) * dx + (y - startY) * dy) / lengthSq
+                    if fraction < 0 then fraction = 0 elseif fraction > 1 then fraction = 1 end
+                end
+                local offX = x - (startX + dx * fraction)
+                local offY = y - (startY + dy * fraction)
+                if offX * offX + offY * offY < TRAIL_NEAR_PX * TRAIL_NEAR_PX then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- Appends to `runs` the pieces of `points` that no blocker runs along.
+local function AddVisibleRuns(points, blockers, runs)
+    local run, lastVisible, lastWasVertex
+    local function CloseRun()
+        if run then
+            if lastVisible and not lastWasVertex then run[#run + 1] = lastVisible end
+            local length = 0
+            for index = 2, #run do
+                length = length + math.sqrt((run[index][1] - run[index - 1][1]) ^ 2
+                    + (run[index][2] - run[index - 1][2]) ^ 2)
+            end
+            if length >= TRAIL_MIN_RUN_PX then runs[#runs + 1] = run end
+        end
+        run, lastVisible = nil, nil
+    end
+    for index = 2, #points do
+        local from, to = points[index - 1], points[index]
+        local span = math.sqrt((to[1] - from[1]) ^ 2 + (to[2] - from[2]) ^ 2)
+        local samples = math.max(1, math.ceil(span / TRAIL_SAMPLE_PX))
+        for sample = (index == 2) and 0 or 1, samples do
+            local isVertex = sample == 0 or sample == samples
+            local point
+            if sample == 0 then
+                point = from
+            elseif sample == samples then
+                point = to
+            else
+                local fraction = sample / samples
+                point = { from[1] + (to[1] - from[1]) * fraction,
+                          from[2] + (to[2] - from[2]) * fraction }
+            end
+            if NearBlocker(point[1], point[2], blockers) then
+                CloseRun()
+            else
+                if not run then
+                    run = { point }
+                elseif isVertex then
+                    run[#run + 1] = point
+                end
+                lastVisible, lastWasVertex = point, isVertex
+            end
+        end
+    end
+    CloseRun()
+end
+
+-- The visible runs of the trail. `legs` come oldest first; `live` lines hide
+-- every leg, and each leg hides the ones before it.
+local function ClipTrail(legs, live)
+    local blockers, runs = {}, {}
+    for _, points in ipairs(live) do
+        local trimmed = TrimPolyline(points, TRAIL_END_PX)
+        if trimmed then blockers[#blockers + 1] = MakeBlocker(trimmed) end
+    end
+    for legIndex = #legs, 1, -1 do
+        AddVisibleRuns(legs[legIndex], blockers, runs)
+        local trimmed = TrimPolyline(legs[legIndex], TRAIL_END_PX)
+        if trimmed then blockers[#blockers + 1] = MakeBlocker(trimmed) end
+    end
+    return runs
+end
+
 -- A leg is a noted segment and the noteless ones after it, which take their
--- text from it. True when segIndex belongs to the leg holding `progress`.
-local function SegInCurrentLeg(segments, progress, segIndex)
+-- text from it. The first seg of the leg holding `progress`.
+local function LegStart(segments, progress)
     local legStart = progress
     while legStart > 1 and segments[legStart] and not segments[legStart].note do
         legStart = legStart - 1
     end
+    return legStart
+end
+
+-- True when segIndex belongs to the leg holding `progress`.
+local function SegInCurrentLeg(segments, progress, segIndex)
+    local legStart = LegStart(segments, progress)
     local legEnd = legStart
     while segments[legEnd + 1] and not segments[legEnd + 1].note do
         legEnd = legEnd + 1
@@ -1250,15 +1552,109 @@ local function SegInCurrentLeg(segments, progress, segIndex)
     return segIndex >= legStart and segIndex <= legEnd
 end
 
-function overlay:DrawSegmentsForMap(mapID)
-    -- A completed route draws nothing.
-    if RR.IsActiveRouteComplete and RR:IsActiveRouteComplete() then return end
-    -- Nor does one whose layout the map has yet to show, beyond its way in.
-    local step = RR.state.activeStep
-    if RR.IsDetectingLayout and RR:IsDetectingLayout() then
-        step = RR:LayoutStartStep()
+-- Adds to `legs` the lines segs 1..lastIndex of a step draw on this map, as
+-- the live route would draw them, and a key per line to `keys`.
+local function AddTrailLegs(step, mapID, lastIndex, legs, keys)
+    local onMap = {}
+    for _, seg in ipairs(RR:PickLineSegs(step, mapID) or {}) do onMap[seg] = true end
+    local stepIndex = step.step or step.priority or 0
+    for segIndex = 1, math.min(lastIndex, #step.segments) do
+        local seg = step.segments[segIndex]
+        if onMap[seg] and seg.kind ~= "poi"
+            and not (seg.drawWhenOpen
+                and not RR:IsSegGateOpen(stepIndex, seg, segIndex, step.segments)) then
+            local points = RR:ResolveSegPoints(seg)
+            if points and #points >= 2 then
+                legs[#legs + 1] = points
+                keys[#keys + 1] = tostring(points)
+            end
+        end
     end
-    if not step then return end
+end
+
+-- The walked trail on this map: killed bosses' steps in route order, then the
+-- current step's legs below `walkedBefore`, clipped again only when they change.
+function overlay:DrawTrail(mapID, activeStep, walkedBefore, live)
+    local routing = RR:GetActiveRouting()
+    if not routing then return end
+    local W, H = self:GetWidth(), self:GetHeight()
+    local legs, keys = {}, { mapID, W, H }
+    local ordered = {}
+    for index, routeStep in ipairs(routing) do ordered[index] = routeStep end
+    table.sort(ordered, RR.StepComesBefore)
+    for _, routeStep in ipairs(ordered) do
+        if routeStep ~= activeStep and not routeStep.skipToLocation
+            and RR:IsBossKilled(routeStep.bossIndex) then
+            AddTrailLegs(routeStep, mapID, #routeStep.segments, legs, keys)
+        end
+    end
+    if activeStep and not activeStep.skipToLocation then
+        AddTrailLegs(activeStep, mapID, walkedBefore - 1, legs, keys)
+    end
+    if #legs == 0 then return end
+
+    keys[#keys + 1] = "live"
+    for _, points in ipairs(live) do keys[#keys + 1] = tostring(points) end
+    local key = table.concat(keys, " ")
+    if key ~= self.trailKey then
+        local function ToPixels(lines)
+            local converted = {}
+            for index, points in ipairs(lines) do
+                local pixels = {}
+                for pointIndex, point in ipairs(points) do
+                    pixels[pointIndex] = { point[1] * W, point[2] * H }
+                end
+                converted[index] = pixels
+            end
+            return converted
+        end
+        self.trailKey, self.trailRuns = key, ClipTrail(ToPixels(legs), ToPixels(live))
+    end
+
+    local lineIdx, chevronIdx = 1, 1
+    for _, run in ipairs(self.trailRuns) do
+        for index = 2, #run do
+            local line = self.trailLines[lineIdx]
+            if not line then break end
+            line:SetStartPoint("TOPLEFT", run[index - 1][1], -run[index - 1][2])
+            line:SetEndPoint("TOPLEFT", run[index][1], -run[index][2])
+            line:Show()
+            lineIdx = lineIdx + 1
+        end
+        chevronIdx = chevronIdx
+            + PlaceChevronsAlongPath(self, run, 1, 1, chevronIdx, self.trailChevrons)
+    end
+end
+
+-- Takes up the route colors, repainting the pooled lines and arrows only
+-- when they changed. The start dot and end triangle read them as they draw.
+function overlay:ApplyRouteColors()
+    local line = RR:GetRouteColor("routeLineColor")
+    local arrow, arrowIsBrand = RR:GetRouteColor("routeArrowColor")
+    self.lineColor, self.arrowColor, self.arrowIsBrand = line, arrow, arrowIsBrand
+    local key = table.concat({ line[1], line[2], line[3], arrow[1], arrow[2], arrow[3] }, " ")
+    if key == self.routeColorKey then return end
+    self.routeColorKey = key
+    for _, routeLine in ipairs(self.lines) do
+        routeLine:SetColorTexture(line[1], line[2], line[3], 1.0)
+    end
+    for _, chevron in ipairs(self.chevrons) do
+        chevron:SetVertexColor(arrow[1], arrow[2], arrow[3], 1.0)
+    end
+end
+
+function overlay:DrawSegmentsForMap(mapID)
+    self:ApplyRouteColors()
+    -- A completed route keeps only its trail. One whose layout the map has
+    -- yet to show draws its way in alone, with no trail.
+    local complete = RR.IsActiveRouteComplete and RR:IsActiveRouteComplete()
+    local detecting = not complete and RR.IsDetectingLayout and RR:IsDetectingLayout()
+    local step = not complete and RR.state.activeStep or nil
+    if detecting then step = RR:LayoutStartStep() end
+    if not step then
+        if not detecting then self:DrawTrail(mapID, nil, 1, {}) end
+        return
+    end
 
     local segments = RR:PickLineSegs(step, mapID) or {}
 
@@ -1273,6 +1669,14 @@ function overlay:DrawSegmentsForMap(mapID)
     local counterLanded = RR.StepWidgetGateOpen and RR:StepWidgetGateOpen(step)
     local stepIndex = step.step or step.priority or 0
 
+    -- Legs before the one the route is on are walked, and their lines go to
+    -- the trail. A step whose segs are alternatives by place walks none.
+    local walkedBefore = 1
+    if not detecting and not step.skipToLocation then
+        walkedBefore = LegStart(step.segments, RR:GetProgress(stepIndex))
+    end
+    local live = {}
+
     for segIndex, seg in ipairs(step.segments) do
         local pts = RR:ResolveSegPoints(seg)
         -- A seg that waits for its gate draws nothing until the gate is
@@ -1283,6 +1687,9 @@ function overlay:DrawSegmentsForMap(mapID)
         end
         if drawn and seg.drawWhenOpen
             and not RR:IsSegGateOpen(stepIndex, seg, segIndex, step.segments) then
+            drawn = false
+        end
+        if drawn and segIndex < walkedBefore and seg.kind ~= "poi" then
             drawn = false
         end
         -- A step drawn one leg at a time shows only the leg the route is on.
@@ -1408,8 +1815,7 @@ function overlay:DrawSegmentsForMap(mapID)
             local startIcon = self.icons[iconIdx]
             if startIcon then
                 PlaceAt(startIcon, self, pts[1][1], pts[1][2])
-                startIcon:SetTexture("Interface\\MINIMAP\\TempleofKotmogu_ball_cyan")
-                startIcon:SetVertexColor(0.2, 1.0, 1.0, 1.0)
+                PaintStartDot(self, startIcon)
                 startIcon:SetSize(14, 14)
                 -- Pooled icons carry rotation and layer over from a previous use.
                 startIcon:SetRotation(0)
@@ -1428,6 +1834,7 @@ function overlay:DrawSegmentsForMap(mapID)
                     lineIdx = lineIdx + 1
                 end
             end
+            if #pts >= 2 then live[#live + 1] = pts end
 
             -- Direction-of-travel chevrons along the polyline.
             chevronIdx = chevronIdx +
@@ -1438,7 +1845,8 @@ function overlay:DrawSegmentsForMap(mapID)
             local dest    = seg.navPoint or pts[#pts]
             local endIcon = self.icons[iconIdx]
             if endIcon then
-                PlaceEndMarker(self, endIcon, pts, dest, W, H, seg.endpointKind)
+                PlaceEndMarker(self, endIcon, pts, dest, W, H, seg.endpointKind,
+                    self.endRims[iconIdx])
                 endIcon:Show()
                 iconIdx = iconIdx + 1
             end
@@ -1536,6 +1944,8 @@ function overlay:DrawSegmentsForMap(mapID)
             end
         end
     end
+
+    if not detecting then self:DrawTrail(mapID, step, walkedBefore, live) end
 end
 
 -- The RETRORUNS entry in the world map's icon column, through the shared
@@ -1690,6 +2100,7 @@ function overlay:Refresh()
         HideFrom(self.markButtons)
         SettleBreaths(self.rings, 0.55, RingBreathes)
         SettleBreaths(self.labels, 0.6, LabelBreathes)
+        SettleRouteArrows(self.chevrons)
         return
     end
 
@@ -1714,6 +2125,7 @@ function overlay:Refresh()
     HideFrom(self.markButtons, self.markButtonsUsed + 1)
     SettleBreaths(self.rings, 0.55, RingBreathes)
     SettleBreaths(self.labels, 0.6, LabelBreathes)
+    SettleRouteArrows(self.chevrons)
 
     -- Pinned sighting dots come back after every repaint -- Refresh hides
     -- the pool wholesale, and the heartbeat repaints often.
@@ -1800,3 +2212,63 @@ C_Timer.NewTicker(1.0, function()
         overlay:Refresh()
     end
 end)
+
+-------------------------------------------------------------------------------
+-- The route sample on the Map settings page: a stretch of walked trail, then
+-- the route in the player's colors with its comet running.
+-------------------------------------------------------------------------------
+
+local PREVIEW_TRAIL = { { 0.04, 0.72 }, { 0.30, 0.72 } }
+local PREVIEW_ROUTE = { { 0.30, 0.72 }, { 0.58, 0.26 }, { 0.92, 0.50 } }
+local PREVIEW_GROUND = { 0.62, 0.52, 0.38 }   -- about a dungeon map's floor
+
+function RR.UI.BuildRoutePreview(host)
+    local preview = CreateFrame("Frame", nil, host)
+    preview:SetAllPoints(host)
+    local ground = preview:CreateTexture(nil, "BACKGROUND")
+    ground:SetAllPoints()
+    ground:SetColorTexture(PREVIEW_GROUND[1], PREVIEW_GROUND[2], PREVIEW_GROUND[3], 1.0)
+    preview.lines, preview.chevrons, preview.trailChevrons = {}, {}, {}
+    for index = 1, #PREVIEW_ROUTE - 1 do preview.lines[index] = MakeLine(preview) end
+    for index = 1, 24 do preview.chevrons[index] = MakeChevron(preview) end
+    for index = 1, 8 do preview.trailChevrons[index] = MakeTrailChevron(preview) end
+    local trailLine = MakeTrailLine(preview)
+    local startDot, triangle, rim = MakeIcon(preview), MakeIcon(preview), MakeIcon(preview)
+
+    function preview:Refresh()
+        local W, H = self:GetWidth(), self:GetHeight()
+        if not W or not H or W <= 0 or H <= 0 then return end
+        self.lineColor = RR:GetRouteColor("routeLineColor")
+        self.arrowColor, self.arrowIsBrand = RR:GetRouteColor("routeArrowColor")
+        local line, arrow = self.lineColor, self.arrowColor
+
+        trailLine:SetStartPoint("TOPLEFT", PREVIEW_TRAIL[1][1] * W, -PREVIEW_TRAIL[1][2] * H)
+        trailLine:SetEndPoint("TOPLEFT", PREVIEW_TRAIL[2][1] * W, -PREVIEW_TRAIL[2][2] * H)
+        trailLine:Show()
+        PlaceChevronsAlongPath(self, PREVIEW_TRAIL, W, H, 1, self.trailChevrons)
+
+        for index, routeLine in ipairs(self.lines) do
+            local from, to = PREVIEW_ROUTE[index], PREVIEW_ROUTE[index + 1]
+            routeLine:SetColorTexture(line[1], line[2], line[3], 1.0)
+            routeLine:SetStartPoint("TOPLEFT", from[1] * W, -from[2] * H)
+            routeLine:SetEndPoint("TOPLEFT", to[1] * W, -to[2] * H)
+            routeLine:Show()
+        end
+        for _, chevron in ipairs(self.chevrons) do
+            chevron:SetVertexColor(arrow[1], arrow[2], arrow[3], 1.0)
+        end
+        PlaceChevronsAlongPath(self, PREVIEW_ROUTE, W, H, 1, self.chevrons)
+
+        PlaceAt(startDot, self, PREVIEW_ROUTE[1][1], PREVIEW_ROUTE[1][2])
+        PaintStartDot(self, startDot)
+        startDot:SetSize(14, 14)
+        startDot:Show()
+        PlaceEndMarker(self, triangle, PREVIEW_ROUTE, PREVIEW_ROUTE[#PREVIEW_ROUTE],
+            W, H, nil, rim)
+        triangle:Show()
+        SettleRouteArrows(self.chevrons)
+    end
+    preview:SetScript("OnShow", preview.Refresh)
+    preview:SetScript("OnSizeChanged", preview.Refresh)
+    return preview
+end

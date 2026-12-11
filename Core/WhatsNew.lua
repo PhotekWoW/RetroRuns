@@ -26,6 +26,34 @@
 local RR = RetroRuns
 RR.WhatsNew = {
 {
+    version  = "3.6.2",
+    date     = "2026-12-11",
+    sections = {
+        {
+            heading = "Added",
+            bullets = {
+                "**The Underrot (BfA) is routed.**",
+                "**Customize your own route colors.** The Map settings page now lets you customize the colors of the route line and arrow on the map. Choose from a list of presets or customize your own.",
+                "**See where you've been.** When you finish a map segment, the lines fade to gray instead of disappearing. Helpful for seeing where you've already been or re-tracing your steps!",
+                "**Pulsing route arrows on the map.** A pulse runs along the route in the direction of travel. Turn it off with Animated Map Lines on the Map settings page.",
+            },
+        },
+        {
+            heading = "Changed",
+            bullets = {
+                "**The Toaster stays off in Timewalking and holiday boss queues.** Blizzard's own loot popups and boss banner show there instead.",
+                "**Zygor Integration Quality of Life Improvements.**\n    - Due to recent Zygor changes, manual Zygor routes initiated from our plane icons would disappear at loading screens. We handle it now.\n    - Zygor hides their 'hidearrowwithguide' setting so their arrow would never show with the Zygor UI closed. We now detect this scenario and automatically adjust the hidden setting as needed to work around it.\n    - Zygor would continue showing the arrow after zoning into an instance when setting a manual waypoint. We handle that now, too.",
+            },
+        },
+        {
+            heading = "Fixed",
+            bullets = {
+                "**The loot summary shows every item in its quality color again.** New appearances and special loot in the expanded list no longer show in white.",
+            },
+        },
+    },
+},
+{
     version  = "3.6.1b",
     date     = "2026-12-08",
     sections = {
@@ -101,36 +129,6 @@ RR.WhatsNew = {
                 "**Expanding the panel from the minimized bar while a dungeon is still finding its route no longer squashes the frame.**",
                 "**The Instance Limit count keeps each instance until an hour after you leave it**, the way the game counts, so it no longer reads 9 while the game turns you away at 10.",
                 "**Leaving an instance in the middle of a boss fight no longer leaves the Traveling note stuck on that fight.**",
-            },
-        },
-    },
-},
-{
-    version  = "3.5.5",
-    date     = "2026-11-26",
-    sections = {
-        {
-            heading = "Added",
-            bullets = {
-                "**Court of Stars is routed**, finishing the Legion dungeons. During the spy hunt, the panel builds the spy's profile from each Chatty Rumormonger's clue, so you know exactly which Suspicious Noble to accuse.",
-                "**Karazhan's Opera Hall loot is tagged to each boss in the tmog browser.**",
-                "**Return to Karazhan's Soul Fragments are tracked under Nightbane in Boss Progress.** The fragment you're heading for pulses, and if you pass one, the route note tells you to go back for it before Medivh's Echo runs out.",
-                "**A mount, pet or toy you haven't learned, or can still sell, gets its own toast when it drops**, instead of only counting toward \"Special\" in the loot summary.",
-                "**Updated TOC for patch 12.1.7.**",
-            },
-        },
-        {
-            heading = "Changed",
-            bullets = {
-                "**Patch 12.1.7 gives the \"added to your appearance collection\" chat line its own chat type.** RetroRuns hides it there too, so with Loot Summary on, new appearances still show only in the summary.",
-                "**The Nightbane question asks whether you want to kill him and shows how many collectibles he has left for you.**",
-                "**Skipping Nightbane keeps his summon clock on his row**, in case you change your mind.",
-            },
-        },
-        {
-            heading = "Fixed",
-            bullets = {
-                "**Learning a new mount shows its Special Loot toast.**",
             },
         },
     },

@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 local ADDON_NAME = "RetroRuns"
-local VERSION    = "3.6.1b"
+local VERSION    = "3.6.2"
 
 -------------------------------------------------------------------------------
 -- Namespace
@@ -249,6 +249,94 @@ function RR:IsZygorArrowEnabled()
     if zgv.db and zgv.db.profile and zgv.db.profile.arrowshow ~= nil then
         return zgv.db.profile.arrowshow == true
     end
+    return true
+end
+
+--- Re-plans our own planner route after a waypoint refresh clears it with
+--- no guide step loaded. True when it re-planned.
+function RR:ReplanZygorRoute(zgv, command)
+    if command == "clear" then return false end
+    local route = self.state and self.state.activeRoute
+    local handed = route and route.zygorRoute
+    if type(handed) ~= "table" then return false end
+    local pointer = zgv and zgv.Pointer
+    local waypoint = pointer and pointer.DestinationWaypoint
+    -- Waypoint tables are pooled: the table and its spot must both be ours.
+    if not waypoint or waypoint ~= handed.waypoint or waypoint.type ~= "manual"
+        or waypoint.m ~= handed.m or waypoint.x ~= handed.x or waypoint.y ~= handed.y then
+        return false
+    end
+    if (tonumber(pointer.nummanual) or 0) < 1 then return false end
+    local step = (type(zgv.GetFocusedStep) == "function" and zgv:GetFocusedStep())
+        or zgv.CurrentStep
+    if step or type(pointer.FindTravelPath) ~= "function" then return false end
+    pointer:FindTravelPath(waypoint)
+    return true
+end
+
+--- Hooks the planner once: its waypoint refresh re-plans our route, and a
+--- guide load puts back an option RetroRuns switched off.
+function RR:InstallZygorHooks()
+    if self.zygorHooksInstalled then return end
+    local zgv = _G.ZygorGuidesViewer
+    if not zgv then return end
+    if type(zgv.ShowWaypoints) == "function" then
+        hooksecurefunc(zgv, "ShowWaypoints", function(viewer, command)
+            RR:ReplanZygorRoute(viewer, command)
+        end)
+    end
+    if type(zgv.SetGuide) == "function" then
+        hooksecurefunc(zgv, "SetGuide", function(viewer)
+            if viewer and viewer.CurrentGuide then RR:RestoreZygorArrowWithGuideClosed() end
+        end)
+    end
+    self.zygorHooksInstalled = true
+end
+
+--- The planner's settings profile in use, the key for a remembered switch.
+function RR:ZygorProfileKey(zgv)
+    local db = zgv and zgv.db
+    if db and type(db.GetCurrentProfile) == "function" then
+        local name = db:GetCurrentProfile()
+        if name then return name end
+    end
+    return (UnitName("player") or "?") .. " - " .. (GetRealmName() or "?")
+end
+
+--- With the guide window closed, turns off the planner's hidden option that
+--- hides a routed arrow there, remembers it, and says so. True when it did.
+function RR:ShowZygorArrowWithGuideClosed()
+    local zgv = _G.ZygorGuidesViewer
+    local profile = zgv and zgv.db and zgv.db.profile
+    if not profile or profile.hidearrowwithguide ~= true then return false end
+    local frame = zgv.Frame
+    if not frame or type(frame.IsVisible) ~= "function" or frame:IsVisible() then
+        return false
+    end
+    profile.hidearrowwithguide = false
+    local switched = self:GetSetting("zygorArrowSwitchedOff") or {}
+    switched[self:ZygorProfileKey(zgv)] = true
+    self:SetSetting("zygorArrowSwitchedOff", switched)
+    self:Print(RR.L["Zygor route detected with Zygor closed."])
+    self:Print(RR.L["Auto-disabled Zygor's 'hidearrowwithguide' setting to show the arrow."])
+    return true
+end
+
+--- Turns the option back on where RetroRuns turned it off, and says so.
+--- True when it did.
+function RR:RestoreZygorArrowWithGuideClosed()
+    local switched = self:GetSetting("zygorArrowSwitchedOff")
+    if type(switched) ~= "table" then return false end
+    local zgv = _G.ZygorGuidesViewer
+    local profile = zgv and zgv.db and zgv.db.profile
+    if not profile then return false end
+    local key = self:ZygorProfileKey(zgv)
+    if not switched[key] then return false end
+    switched[key] = nil
+    self:SetSetting("zygorArrowSwitchedOff", next(switched) and switched or nil)
+    if profile.hidearrowwithguide ~= false then return false end
+    profile.hidearrowwithguide = true
+    self:Print(RR.L["Auto re-enabled Zygor's 'hidearrowwithguide' setting."])
     return true
 end
 
@@ -725,7 +813,8 @@ function RR:NavigateToDestination(mapID, x, y, title, routeContext)
     if not result.planner and self:IsZygorInstalled() then
         -- Mirrors Zygor's own /zygor goto payload. findpath=true gates
         -- multi-leg routing (otherwise just an arrow).
-        _G.ZygorGuidesViewer.Pointer:SetWaypoint(mapID, x, y, {
+        self:ShowZygorArrowWithGuideClosed()
+        local waypoint = _G.ZygorGuidesViewer.Pointer:SetWaypoint(mapID, x, y, {
             findpath    = true,
             type        = "manual",
             cleartype   = true,
@@ -734,7 +823,11 @@ function RR:NavigateToDestination(mapID, x, y, title, routeContext)
             overworld   = true,
             showonedge  = true,
         }, true)
-        markRoute("zygorRoute", true)
+        -- Kept so RR:ReplanZygorRoute can recognize this destination.
+        markRoute("zygorRoute", type(waypoint) == "table"
+            and { waypoint = waypoint, m = waypoint.m, x = waypoint.x, y = waypoint.y }
+            or true)
+        self:InstallZygorHooks()
         result.planner = "zygor"
     end
 
@@ -984,12 +1077,27 @@ function RR:NavigateToLFRNPC(expansion)
     return result
 end
 
---- Cancel the active nav route, if any. TomTom + Blizzard waypoints
---- get explicit cleanup; the planner addons (AWP, Zygor, Mapzeroth)
---- replace their own routes on the next call so no teardown is needed.
+--- Cancel the active nav route, if any. TomTom, Blizzard and Zygor
+--- waypoints get explicit cleanup; AWP and Mapzeroth replace their own
+--- routes on the next call.
 function RR:CancelNavRoute()
     local route = self.state.activeRoute
     if not route then return end
+
+    -- The planner waypoint goes only while its pooled table still holds ours,
+    -- then a redraw, as the planner's own "remove waypoint" does.
+    local handed = route.zygorRoute
+    local zgv = _G.ZygorGuidesViewer
+    local pointer = zgv and zgv.Pointer
+    if type(handed) == "table" and pointer and type(pointer.RemoveWaypoint) == "function" then
+        local waypoint = handed.waypoint
+        if waypoint and waypoint.type == "manual" and waypoint.m == handed.m
+            and waypoint.x == handed.x and waypoint.y == handed.y then
+            self.state.activeRoute = nil
+            pointer:RemoveWaypoint(waypoint, "RetroRuns")
+            if type(zgv.ShowWaypoints) == "function" then zgv:ShowWaypoints() end
+        end
+    end
 
     if route.tomtomWaypoint and TomTom and TomTom.RemoveWaypoint then
         if TomTom:IsValidWaypoint(route.tomtomWaypoint) then
@@ -3067,6 +3175,7 @@ function RR:HandleLocationChange()
         self.state.lastPlayerMapID       = nil
         self.state.seasonalStandDownKey  = nil
         self.state.panelOpenedByHand     = nil
+        self.state.enteredInstanceID     = nil
         self:UnloadCurrentRaid()
         -- The load dialog is a custom frame (not a StaticPopup), so it
         -- isn't auto-dismissed on zone change; hide it explicitly when
@@ -3084,6 +3193,14 @@ function RR:HandleLocationChange()
         -- an instance withheld repaints the list on the way out.
         self:RefreshTimewalkingEndFromCalendar()
         return
+    end
+
+    -- Entering a raid or dungeon ends a trip: the travel route is cleared and
+    -- a planner option switched off for it goes back on.
+    if self.state.enteredInstanceID ~= info.instanceID then
+        self.state.enteredInstanceID = info.instanceID
+        self:CancelNavRoute()
+        self:RestoreZygorArrowWithGuideClosed()
     end
 
     -- Leaving a mapID completes the earliest incomplete segment on it -- the
@@ -4166,6 +4283,10 @@ RR.frame:SetScript("OnEvent", function(_, event, ...)
         -- arrived at a boss they hadn't intentionally expanded.
         RR:SetSetting("encounterExpanded", false)
 
+        -- A planner option switched off before a logout goes back on at the
+        -- next guide load, so watch for one from the start.
+        if RR:GetSetting("zygorArrowSwitchedOff") then RR:InstallZygorHooks() end
+
         -- Warm GetItemInfo cache for every tier-token itemID in every
         -- loaded raid. Queues an async fetch per itemID so subsequent
         -- calls (from the transmog popup's weapon-tokens section) can
@@ -4223,6 +4344,7 @@ RR.frame:SetScript("OnEvent", function(_, event, ...)
         -- /reload preserves it; a full quit doesn't.
         if isInitialLogin and RetroRunsDB then
             if RetroRunsDB.zoneLog then wipe(RetroRunsDB.zoneLog) end
+            if RetroRunsDB.toasterTrace then wipe(RetroRunsDB.toasterTrace) end
             -- One-shot cleanup of orphan keys from pre-consolidation
             -- builds. These tables are never read or written anymore;
             -- niling them here reclaims SavedVar space for upgrading
