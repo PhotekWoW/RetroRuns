@@ -22,15 +22,18 @@ local LOCK_HEIGHT = 12
 local SELECT_SOUND = "Interface\\AddOns\\RetroRuns\\Media\\Sounds\\picker-select.ogg"
 
 local TITLE_SIZE  = 16
-local BUTTON_SIZE = 14
+local BUTTON_SIZE = 12
 local LINE_SIZE   = 12
+local EXPANSION_SIZE = 10
 
 -- The art: three atlases, drawn at ART_SCALE atlas pixels per UI unit, or
 -- larger when a taller font needs the room (artScale, set by each render).
 local ART_SCALE = 3.5
 local artScale = ART_SCALE
--- Text clear of the art's inner edges, and of the crest's point, in UI units.
-local TEXT_MARGIN, CREST_MARGIN = 2, 1
+-- Tab text clear of the tab art's inner edges, in UI units.
+local TEXT_MARGIN = 2
+-- The least gap between the plate's name and expansion lines, in UI units.
+local EXPANSION_GAP = 1
 -- The share of the screen's width the live bar may take before it shrinks.
 local SCREEN_FIT = 0.96
 -- The live bar's size while two or more entrances stack.
@@ -53,17 +56,23 @@ local PIECES = {
     plateWing = { "plate", 0, 0, 365, 175 },
     plateBand = { "plate", 369, 0, 256, 175 },
     plateBeam = { "plate", 629, 0, 289, 30 },
-    crest     = { "plate", 629, 34, 365, 143 },
+    crest     = { "plate", 629, 34, 190, 136 },
+    plateSword = { "plate", 0, 178, 361, 77 },
 }
 -- Placement, in atlas pixels, measured on the art.
 local LAYOUT = {
-    crestAbove   = 118,  -- the crest's top above the plate's
+    crestAbove   = 69,   -- the crest's top above the plate's
+    crestSize    = 56,   -- the crest's drawn size, in percent
     plateToBar   = 9,
-    plateTextY   = 87,   -- the plate's text center below its top
-    plateTextRoom = 135, -- the plate's inner height around that center
+    plateTitleTop = 41,  -- the name's top below the plate's
+    plateLineBottom = 151, -- the expansion line's bottom, in the lowered middle
     plateTextFit = 280,  -- text width the two wings hold
-    crestPoint   = 25,   -- the crest's point below the plate's top
+    plateLinePad = 30,   -- band width past the expansion line, which keeps it
+                         -- inside the plate's lowered middle
+    lineInBand   = true, -- the expansion line must sit in the band
     plateBandMin = 200,
+    wingRunStart = 255,  -- each wing's plain run, which a short name trims
+    wingRunEnd   = 340,
     beamY        = 73,
     beamInset    = 119,  -- beam tips inside the bar's ends
     beamMin      = 40,
@@ -75,9 +84,60 @@ local LAYOUT = {
     gemTop       = -4,   -- the gem's top from the selected art's
     tabTextY     = 85,   -- a tab's text center below its top
     tabTextRoom  = 140,  -- the tab's inner height around that center
-    tabTextPad   = 42,   -- text clear of each tab end
+    tabTextPad   = 84,   -- text clear of each tab end
     tabMin       = 330,
     rowGap       = 20,
+}
+-- Expansion frames, by the instance's expansion: their own three atlases,
+-- the layout values their art moves, and any pieces cut to their own size
+-- with the atlas sizes those need. Other expansions draw the above.
+-- A set with swordTuck draws its side spikes as swords, one size on every
+-- row: swordY is their top below the plate's, swordTuck their hilt's overlap.
+local function ArtSet(suffix, layout, pieces, atlasSizes)
+    local atlas = {}
+    for name, base in pairs(ATLAS) do
+        local size = atlasSizes and atlasSizes[name] or { base.width, base.height }
+        atlas[name] = { file = base.file .. suffix, width = size[1], height = size[2] }
+    end
+    return { atlas = atlas, layout = setmetatable(layout, { __index = LAYOUT }),
+        pieces = setmetatable(pieces or {}, { __index = PIECES }) }
+end
+local DEFAULT_ART = { atlas = ATLAS, layout = LAYOUT, pieces = PIECES }
+local ART_SETS = {
+    ["Classic"] = ArtSet("-Classic", {
+        crestAbove = 66, plateTitleTop = 47, plateLineBottom = 149, lineInBand = false,
+        wingRunStart = 263, wingRunEnd = 365, beamY = 77,
+        plateToBar = 6, capInset = 225, tabTop = 40, selRaise = 33, gemTop = -11,
+    }, {
+        barCap     = { "bar", 0, 0, 207, 254 },
+        barBand    = { "bar", 208, 0, 256, 254 },
+        plainBand  = { "tabs", 70, 0, 198, 170 },
+        selEnd     = { "tabs", 414, 0, 130, 210 },
+        selBand    = { "tabs", 548, 0, 86, 210 },
+        gem        = { "tabs", 862, 0, 97, 85 },
+        plateWing  = { "plate", 0, 0, 365, 184 },
+        plateBand  = { "plate", 369, 0, 256, 184 },
+    }),
+    ["Burning Crusade"] = ArtSet("-TBC", {
+        crestAbove = 60, plateTitleTop = 50, plateLineBottom = 156, plateTextFit = 210,
+        lineInBand = false, wingRunStart = 262, wingRunEnd = 365,
+        plateToBar = 8, capInset = 256, tabTop = 45, selRaise = 7, gemTop = -43,
+        swordY = -65, swordTuck = 56,
+    }, {
+        barCap     = { "bar", 0, 0, 248, 260 },
+        barBand    = { "bar", 252, 0, 256, 260 },
+        selEnd     = { "tabs", 414, 0, 70, 180 },
+        selBand    = { "tabs", 488, 0, 370, 180 },
+        gem        = { "tabs", 862, 0, 103, 93 },
+        plateWing  = { "plate", 0, 0, 365, 196 },
+        plateBand  = { "plate", 369, 0, 256, 196 },
+        plateBeam  = { "plate", 629, 180, 289, 38 },
+        plateSword = { "plate", 0, 200, 218, 232 },
+    }, { bar = { 512, 512 }, plate = { 1024, 512 } }),
+    ["Wrath of the Lich King"] = ArtSet("-WotLK", {
+        crestAbove = 66, plateTitleTop = 45, plateLineBottom = 149, wingRunStart = 265,
+        swordY = 48, swordTuck = 3,
+    }),
 }
 local SELECT_FADE = 0.25
 local GEM_LOW_ALPHA, GEM_HALF_PERIOD = 0.35, 1.4
@@ -174,16 +234,20 @@ local function SetFont(fontString, size)
     fontString:SetShadowColor(0, 0, 0, 1)
 end
 
--- Places one piece of art: x, y and width in atlas pixels from the parent's
--- top left. A narrower width crops the piece, keeping the side keepRight
--- names; a wider one stretches it.
-local function DrawPiece(texture, parent, name, x, y, width, mirror, keepRight)
-    local piece = PIECES[name]
-    local atlas = ATLAS[piece[1]]
+-- Places one piece of an art set: x, y and width in atlas pixels from the
+-- parent's top left. A narrower width crops the piece, keeping the side
+-- keepRight names; a wider one stretches it. A span { from, to } of the
+-- piece's columns is drawn squeezed or stretched to width instead.
+local function DrawPiece(texture, parent, art, name, x, y, width, mirror, keepRight, span)
+    local piece = art.pieces[name]
+    local atlas = art.atlas[piece[1]]
     local left, top, pieceWidth, height = piece[2], piece[3], piece[4], piece[5]
+    if span then
+        left, pieceWidth = left + span[1], span[2] - span[1]
+    end
     width = width or pieceWidth
     local right = left + pieceWidth
-    if width < pieceWidth then
+    if width < pieceWidth and not span then
         if keepRight then left = right - width else right = left + width end
     end
     local leftCoord, rightCoord = left / atlas.width, right / atlas.width
@@ -224,23 +288,25 @@ local function MuteTextures(textures, muted)
 end
 
 -- A plain tab, width atlas pixels wide: an end, the band, the end mirrored.
-local function DrawPlainTab(textures, parent, width)
-    local endWidth = PIECES.plainEnd[4]
-    DrawPiece(textures[1], parent, "plainEnd", 0, 0)
-    DrawPiece(textures[2], parent, "plainBand", endWidth, 0, width - 2 * endWidth)
-    DrawPiece(textures[3], parent, "plainEnd", width - endWidth, 0, nil, true)
+local function DrawPlainTab(textures, parent, art, width)
+    local endWidth = art.pieces.plainEnd[4]
+    DrawPiece(textures[1], parent, art, "plainEnd", 0, 0)
+    DrawPiece(textures[2], parent, art, "plainBand", endWidth, 0, width - 2 * endWidth)
+    DrawPiece(textures[3], parent, art, "plainEnd", width - endWidth, 0, nil, true)
 end
 
 -- The selected tab over a plain one of the same width: raised, a little
 -- wider, with its gem centered on the top edge.
-local function DrawSelectedTab(textures, gem, parent, width)
-    local endWidth = PIECES.selEnd[4]
-    local total = width + 2 * LAYOUT.selPad
-    local x, y = -LAYOUT.selPad, -LAYOUT.selRaise
-    DrawPiece(textures[1], parent, "selEnd", x, y, nil, true)
-    DrawPiece(textures[2], parent, "selBand", x + endWidth, y, total - 2 * endWidth)
-    DrawPiece(textures[3], parent, "selEnd", x + total - endWidth, y)
-    DrawPiece(gem, parent, "gem", math.floor((width - PIECES.gem[4]) / 2), y + LAYOUT.gemTop)
+local function DrawSelectedTab(textures, gem, parent, art, width)
+    local artLayout = art.layout
+    local endWidth = art.pieces.selEnd[4]
+    local total = width + 2 * artLayout.selPad
+    local x, y = -artLayout.selPad, -artLayout.selRaise
+    DrawPiece(textures[1], parent, art, "selEnd", x, y, nil, true)
+    DrawPiece(textures[2], parent, art, "selBand", x + endWidth, y, total - 2 * endWidth)
+    DrawPiece(textures[3], parent, art, "selEnd", x + total - endWidth, y)
+    DrawPiece(gem, parent, art, "gem", math.floor((width - art.pieces.gem[4]) / 2),
+        y + artLayout.gemTop)
 end
 
 -- The selected art fades in on the newly picked tab and out on the old one.
@@ -300,7 +366,10 @@ local function AcquireRow(view, index)
     if row then return row end
     row = { buttons = {} }
     row.bar = NewTextures(view.frame, 3, "BACKGROUND")
-    row.plate = NewTextures(view.frame, 5, "BACKGROUND")
+    row.plate = NewTextures(view.frame, 9, "BACKGROUND")
+    -- The side spikes sit under the plate's ends.
+    row.plate[1]:SetDrawLayer("BACKGROUND", -1)
+    row.plate[5]:SetDrawLayer("BACKGROUND", -1)
     row.crest = view.frame:CreateTexture(nil, "BORDER")
     row.title = view.frame:CreateFontString(nil, "OVERLAY")
     row.title:SetJustifyH("CENTER")
@@ -531,77 +600,129 @@ end
 -- Draws one row's plate, crest and bar, top at y (atlas pixels), centered
 -- on center. Returns the bar's top.
 local function DrawRowArt(frame, layout, y, center)
-    local row = layout.row
-    local wingWidth, capWidth = PIECES.plateWing[4], PIECES.barCap[4]
-    local plateTop = y + (layout.hasCrest and LAYOUT.crestAbove or 0)
+    local row, art = layout.row, layout.art
+    local artLayout, pieces = art.layout, art.pieces
+    local capWidth = pieces.barCap[4]
+    local plateTop = y + (layout.hasCrest and artLayout.crestAbove or 0)
     local plateLeft = math.floor(center - layout.plateWidth / 2)
-    local beamY = plateTop + LAYOUT.beamY
-    DrawPiece(row.plate[1], frame, "plateBeam", plateLeft - layout.beam, beamY, layout.beam)
-    DrawPiece(row.plate[2], frame, "plateWing", plateLeft, plateTop)
-    DrawPiece(row.plate[3], frame, "plateBand", plateLeft + wingWidth, plateTop, layout.plateBand)
-    DrawPiece(row.plate[4], frame, "plateWing", plateLeft + wingWidth + layout.plateBand,
-        plateTop, nil, true)
-    DrawPiece(row.plate[5], frame, "plateBeam", plateLeft + layout.plateWidth, beamY,
-        layout.beam, true)
-    -- Only the top row wears the crest.
+    local beamY = plateTop + artLayout.beamY
+    if artLayout.swordTuck then
+        local swordY = plateTop + artLayout.swordY
+        DrawPiece(row.plate[1], frame, art, "plateSword", plateLeft - layout.beam, swordY, nil, true)
+        DrawPiece(row.plate[5], frame, art, "plateSword",
+            plateLeft + layout.plateWidth - artLayout.swordTuck, swordY)
+    else
+        DrawPiece(row.plate[1], frame, art, "plateBeam", plateLeft - layout.beam, beamY, layout.beam)
+        DrawPiece(row.plate[5], frame, art, "plateBeam", plateLeft + layout.plateWidth, beamY,
+            layout.beam, true)
+    end
+    -- Each wing is its outer end, its plain run squeezed by the row's trim,
+    -- then its inner end; the right wing is the left one mirrored.
+    local runStart = artLayout.wingRunStart
+    local runSpan = { runStart, artLayout.wingRunEnd }
+    local runWidth = artLayout.wingRunEnd - runStart - layout.wingTrim
+    local innerWidth = pieces.plateWing[4] - artLayout.wingRunEnd
+    local wingWidth = runStart + runWidth + innerWidth
+    local rightWing = plateLeft + wingWidth + layout.plateBand
+    DrawPiece(row.plate[2], frame, art, "plateWing", plateLeft, plateTop, runStart)
+    DrawPiece(row.plate[6], frame, art, "plateWing", plateLeft + runStart, plateTop, runWidth,
+        false, false, runSpan)
+    DrawPiece(row.plate[3], frame, art, "plateBand", plateLeft + wingWidth, plateTop, layout.plateBand)
+    DrawPiece(row.plate[7], frame, art, "plateWing", rightWing + innerWidth, plateTop, runWidth,
+        true, false, runSpan)
+    DrawPiece(row.plate[4], frame, art, "plateWing", rightWing + innerWidth + runWidth, plateTop,
+        runStart, true)
+    if innerWidth > 0 then
+        DrawPiece(row.plate[8], frame, art, "plateWing", plateLeft + runStart + runWidth, plateTop,
+            innerWidth, false, true)
+        DrawPiece(row.plate[9], frame, art, "plateWing", rightWing, plateTop, innerWidth, true, true)
+    else
+        row.plate[8]:Hide()
+        row.plate[9]:Hide()
+    end
+    -- Only the top row wears the crest, at its set's size.
     if layout.hasCrest then
-        DrawPiece(row.crest, frame, "crest", math.floor(center - PIECES.crest[4] / 2), y)
+        local crestWidth = pieces.crest[4] * artLayout.crestSize / 100
+        local crestHeight = pieces.crest[5] * artLayout.crestSize / 100
+        DrawPiece(row.crest, frame, art, "crest", math.floor(center - crestWidth / 2), y)
+        row.crest:SetSize(crestWidth / artScale, crestHeight / artScale)
     else
         row.crest:Hide()
     end
 
-    local barTop = plateTop + PIECES.plateWing[5] + LAYOUT.plateToBar
+    local barTop = plateTop + pieces.plateWing[5] + artLayout.plateToBar
     local barLeft = math.floor(center - layout.barWidth / 2)
-    DrawPiece(row.bar[1], frame, "barCap", barLeft, barTop)
-    DrawPiece(row.bar[2], frame, "barBand", barLeft + capWidth, barTop,
+    DrawPiece(row.bar[1], frame, art, "barCap", barLeft, barTop)
+    DrawPiece(row.bar[2], frame, art, "barBand", barLeft + capWidth, barTop,
         layout.barWidth - 2 * capWidth)
-    DrawPiece(row.bar[3], frame, "barCap", barLeft + layout.barWidth - capWidth, barTop,
+    DrawPiece(row.bar[3], frame, art, "barCap", barLeft + layout.barWidth - capWidth, barTop,
         nil, true)
 
-    -- Name over expansion, centered on the plate's text line.
-    local textTop = (plateTop + LAYOUT.plateTextY) / artScale - layout.plateTextH / 2
+    -- The name hangs from the plate's top, the expansion line stands on the
+    -- lowered middle's floor; a name alone sits midway between them.
+    local titleTop = (plateTop + artLayout.plateTitleTop) / artScale
+    local lineBottom = (plateTop + artLayout.plateLineBottom) / artScale
+    if layout.expansionH == 0 then
+        titleTop = (titleTop + lineBottom - layout.titleH) / 2
+    end
     row.title:ClearAllPoints()
-    row.title:SetPoint("TOP", frame, "TOPLEFT", center / artScale, -textTop)
+    row.title:SetPoint("TOP", frame, "TOPLEFT", center / artScale, -titleTop)
     row.expansion:ClearAllPoints()
-    row.expansion:SetPoint("TOP", row.title, "BOTTOM", 0, -3)
+    row.expansion:SetPoint("BOTTOM", frame, "TOPLEFT", center / artScale, -lineBottom)
     return barTop
 end
 
 -- The art scale the measured text fits: ART_SCALE, or less (larger art)
--- where a taller font would crowd a tab, the plate, or the crest's point.
+-- where a taller font would crowd a tab or the plate's two lines.
 local function FitArtScale(layouts)
     local scale = ART_SCALE
     for _, layout in ipairs(layouts) do
+        local artLayout = layout.art.layout
+        local plateTextH = layout.titleH
+            + (layout.expansionH > 0 and EXPANSION_GAP + layout.expansionH or 0)
         scale = math.min(scale,
-            LAYOUT.tabTextRoom / (layout.tabTextH + 2 * TEXT_MARGIN),
-            LAYOUT.plateTextRoom / (layout.plateTextH + 2 * TEXT_MARGIN))
-        if layout.hasCrest then
-            scale = math.min(scale, (LAYOUT.plateTextY - LAYOUT.crestPoint)
-                / (layout.plateTextH / 2 + CREST_MARGIN))
-        end
+            artLayout.tabTextRoom / (layout.tabTextH + 2 * TEXT_MARGIN),
+            (artLayout.plateLineBottom - artLayout.plateTitleTop) / plateTextH)
     end
     return scale
 end
 
 -- One row's widths in atlas pixels at the current art scale: every tab as
--- wide as the widest, the bar around them, the plate around the name, and
--- beams reaching toward the bar's ends.
+-- wide as the widest, the bar around them, the plate around the name (its
+-- lowered middle wide enough for the expansion line, its wings' plain runs
+-- trimmed as far as the text allows), and
+-- beams reaching toward the bar's ends, or the set's swords at their size.
 local function SizeRow(layout)
-    local tabWidth = LAYOUT.tabMin
+    local artLayout, pieces = layout.art.layout, layout.art.pieces
+    local tabWidth = artLayout.tabMin
     for _, cell in ipairs(layout.cells) do
         tabWidth = math.max(tabWidth,
-            math.ceil(cell.contentWidth * artScale) + 2 * LAYOUT.tabTextPad)
+            math.ceil(cell.contentWidth * artScale) + 2 * artLayout.tabTextPad)
     end
-    layout.barWidth = 2 * LAYOUT.capInset + math.max(0, #layout.cells - 1) * LAYOUT.tabGap
+    layout.barWidth = 2 * artLayout.capInset + math.max(0, #layout.cells - 1) * artLayout.tabGap
     for _, cell in ipairs(layout.cells) do
         cell.tabWidth = tabWidth
         layout.barWidth = layout.barWidth + tabWidth
     end
-    layout.plateBand = math.max(LAYOUT.plateBandMin,
-        math.ceil(layout.plateTextW * artScale) - LAYOUT.plateTextFit)
-    layout.plateWidth = 2 * PIECES.plateWing[4] + layout.plateBand
-    layout.beam = math.max(LAYOUT.beamMin, math.floor(
-        (layout.barWidth - 2 * LAYOUT.beamInset - layout.plateWidth) / 2))
+    local band = artLayout.plateBandMin
+    if artLayout.lineInBand then
+        band = math.max(band, math.ceil(layout.expansionW * artScale) + artLayout.plateLinePad)
+    end
+    -- Text may reach plateTextFit / 2 into each full wing, less its trim; a
+    -- run squeezes to a quarter of its width at most.
+    local textNeed = math.ceil(layout.plateTextW * artScale)
+    local wingReach = math.floor(artLayout.plateTextFit / 2)
+    local run = artLayout.wingRunEnd - artLayout.wingRunStart
+    layout.wingTrim = math.max(0, math.min(run - math.ceil(run / 4),
+        math.floor(wingReach - math.max(0, textNeed - band) / 2)))
+    layout.plateBand = math.max(band, textNeed - 2 * math.max(0, wingReach - layout.wingTrim))
+    layout.plateWidth = 2 * (pieces.plateWing[4] - layout.wingTrim) + layout.plateBand
+    if artLayout.swordTuck then
+        layout.beam = pieces.plateSword[4] - artLayout.swordTuck
+    else
+        layout.beam = math.max(artLayout.beamMin, math.floor(
+            (layout.barWidth - 2 * artLayout.beamInset - layout.plateWidth) / 2))
+    end
     return math.max(layout.barWidth, layout.plateWidth + 2 * layout.beam)
 end
 
@@ -631,16 +752,18 @@ local function Render(view)
         row.title:SetText(RR:GetLocalizedRaidName(instance) or instance.name)
         row.title:Show()
         -- The expansion in the locale table's wording, as the browser shows it.
-        SetFont(row.expansion, LINE_SIZE)
+        SetFont(row.expansion, EXPANSION_SIZE)
         row.expansion:SetTextColor(unpack(PINK))
         row.expansion:SetText(instance.expansion and RR.L[instance.expansion] or "")
         row.expansion:SetShown(instance.expansion ~= nil)
-        local layout = { row = row, cells = {}, labelH = 0, lockH = 0, hasCrest = rowIndex == 1 }
+        local layout = { row = row, cells = {}, labelH = 0, lockH = 0, hasCrest = rowIndex == 1,
+            art = ART_SETS[instance.expansion] or DEFAULT_ART }
         layouts[rowIndex] = layout
-        layout.plateTextH = math.ceil(row.title:GetStringHeight()) + (row.expansion:IsShown()
-            and (math.ceil(row.expansion:GetStringHeight()) + 3) or 0)
-        layout.plateTextW = math.max(row.title:GetStringWidth(),
-            row.expansion:IsShown() and row.expansion:GetStringWidth() or 0)
+        layout.titleH = math.ceil(row.title:GetStringHeight())
+        layout.expansionH = row.expansion:IsShown()
+            and math.ceil(row.expansion:GetStringHeight()) or 0
+        layout.expansionW = row.expansion:IsShown() and row.expansion:GetStringWidth() or 0
+        layout.plateTextW = math.max(row.title:GetStringWidth(), layout.expansionW)
 
         local options = Picker.Options(instance)
         local counts = RR:GetPerDifficultyKillCountsForRaid(instance) or {}
@@ -686,7 +809,9 @@ local function Render(view)
             -- Keyed to the entrance and difficulty, so a button reused for
             -- another entrance never fades.
             SetSelectedShown(button, selected, hit.entry.key .. ":" .. option.difficultyID)
-            UI.SetBreathing(button.gem, selected and not blocked, GEM_LOW_ALPHA, GEM_HALF_PERIOD)
+            -- A lone difficulty's gem holds still.
+            UI.SetBreathing(button.gem, selected and not blocked and #options > 1,
+                GEM_LOW_ALPHA, GEM_HALF_PERIOD)
             MuteTextures(button.plain, muted)
             MuteTextures(button.selArt, blocked ~= nil)
             MuteTextures({ button.gem }, blocked ~= nil)
@@ -713,23 +838,24 @@ local function Render(view)
 
     -- Second pass: every row centered in the widest one, stacked.
     local y = 0
-    local tabHeight = PIECES.plainEnd[5]
     for _, layout in ipairs(layouts) do
+        local art = layout.art
+        local tabHeight = art.pieces.plainEnd[5]
         local barTop = DrawRowArt(frame, layout, y, widest / 2)
         local lockTop = layout.labelH + 5
-        local textTop = LAYOUT.tabTextY / artScale - layout.tabTextH / 2
-        local x = math.floor(widest / 2 - layout.barWidth / 2) + LAYOUT.capInset
+        local textTop = art.layout.tabTextY / artScale - layout.tabTextH / 2
+        local x = math.floor(widest / 2 - layout.barWidth / 2) + art.layout.capInset
         for _, cell in ipairs(layout.cells) do
             local button = cell.button
             local width = cell.tabWidth / artScale
             button:SetSize(width, tabHeight / artScale)
             button:ClearAllPoints()
             button:SetPoint("TOPLEFT", frame, "TOPLEFT", x / artScale,
-                -(barTop + LAYOUT.tabTop) / artScale)
-            DrawPlainTab(button.plain, button, cell.tabWidth)
-            DrawPlainTab(button.hover, button, cell.tabWidth)
+                -(barTop + art.layout.tabTop) / artScale)
+            DrawPlainTab(button.plain, button, art, cell.tabWidth)
+            DrawPlainTab(button.hover, button, art, cell.tabWidth)
             ShowTextures(button.hover, button.hovered and button.hoverable)
-            DrawSelectedTab(button.selArt, button.gem, button.sel, cell.tabWidth)
+            DrawSelectedTab(button.selArt, button.gem, button.sel, art, cell.tabWidth)
             -- Name and count centered together, the lockout line under them.
             button.label:ClearAllPoints()
             button.label:SetPoint("TOPLEFT", button, "TOPLEFT",
@@ -740,11 +866,11 @@ local function Render(view)
             local lockCenter = layout.lockH > 0 and (lockTop + layout.lockH / 2) or (layout.labelH / 2)
             button.lock:ClearAllPoints()
             button.lock:SetPoint("RIGHT", button, "TOPRIGHT",
-                -LAYOUT.tabTextPad / artScale, -(textTop + lockCenter))
+                -art.layout.tabTextPad / artScale, -(textTop + lockCenter))
             button:Show()
-            x = x + cell.tabWidth + LAYOUT.tabGap
+            x = x + cell.tabWidth + art.layout.tabGap
         end
-        y = barTop + PIECES.barCap[5] + LAYOUT.rowGap
+        y = barTop + art.pieces.barCap[5] + LAYOUT.rowGap
     end
     for index = #currentHits + 1, #rows do
         local row = rows[index]
@@ -884,18 +1010,18 @@ local function BuildPreview(parent)
     local frame = NewBarFrame(parent)
     local view = NewView(frame, true)
     local handle = { frame = frame }
-    -- Matches the live bar's effective scale; shrinks only past
+    -- Measured at the live bar's effective scale, then shrunk only past
     -- handle.maxWidth.
     function handle:Refresh()
         view.hits = SampleHits()
-        Render(view)
         local scale = Scale() * UIParent:GetEffectiveScale()
             / math.max(parent:GetEffectiveScale(), 0.01)
+        frame:SetScale(scale)
+        Render(view)
         local width = frame:GetWidth() or 0
         if self.maxWidth and width > 0 and width * scale > self.maxWidth then
-            scale = self.maxWidth / width
+            frame:SetScale(self.maxWidth / width)
         end
-        frame:SetScale(scale)
         frame:SetShown(view.hits ~= nil)
     end
     return handle

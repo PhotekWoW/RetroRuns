@@ -16,6 +16,7 @@ RetroRuns_DungeonData[1012] = {
     availableDifficulties = { 14, 15, 16 },
     unsavedDifficulties = { 15 },
     patch             = "8.0.1",
+    routedIn          = "3.6.3",
 
     entrance = {
         alliance = {
@@ -108,6 +109,108 @@ RetroRuns_DungeonData[1012] = {
                 { id = 159232, slot = "Shoulder", name = "Exquisitely Aerodynamic Shoulderpads", sources = { [14]=94966, [15]=95552, [16]=95553 } },
                 { id = 159415, slot = "Shoulder", name = "Skyscorcher Pauldrons", sources = { [14]=95208, [15]=95638, [16]=95639 } },
                 { id = 159641, slot = "Weapon", name = "G3T-00t", sources = { [14]=95424, [15]=95492, [16]=95493 } },
+            },
+        },
+    },
+
+    exitNote    = "Behind the boss area, hop in ^Razdunk's Ride^ for a shortcut to the exit.",
+    minExitNote = "Behind boss area, ride car to exit",
+
+    routing = {
+        -- 1. Coin-Operated Crowd Pummeler (boss 1).
+        {
+            step      = 1,
+            priority  = 1,
+            bossIndex = 1,
+            title     = "Coin-Operated Crowd Pummeler",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1010 },
+                    kind    = "path",
+                    note    = "After zoning in, follow the path straight ahead all the way to ^Coin-Operated Crowd Pummeler^.",
+                    minNote = "Ahead to Crowd Pummeler",
+                    points  = {
+                        { 0.525, 0.819 },
+                        { 0.552, 0.738 },
+                        { 0.541, 0.639 },
+                        { 0.495, 0.631 },
+                        { 0.498, 0.561 },
+                        { 0.493, 0.527 },
+                        { 0.478, 0.508 },
+                    },
+                },
+            },
+        },
+        -- 2. Azerokk (boss 2).
+        {
+            step      = 2,
+            priority  = 1,
+            bossIndex = 2,
+            title     = "Azerokk",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1010 },
+                    kind    = "path",
+                    note    = "After defeating ^Crowd Pummeler^, continue northwest until you reach ^Azerokk^.",
+                    minNote = "Northwest to Azerokk",
+                    points  = {
+                        { 0.424, 0.461 },
+                        { 0.378, 0.471 },
+                        { 0.337, 0.461 },
+                        { 0.360, 0.436 },
+                        { 0.342, 0.405 },
+                        { 0.305, 0.357 },
+                        { 0.300, 0.294 },
+                    },
+                },
+            },
+        },
+        -- 3. Rixxa Fluxflame (boss 3).
+        {
+            step      = 3,
+            priority  = 1,
+            bossIndex = 3,
+            title     = "Rixxa Fluxflame",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1010 },
+                    kind    = "path",
+                    note    = "After killing ^Azerokk^, continue east until you reach ^Rixxa Fluxflame^. You can skip the mine cart ride.",
+                    minNote = "East to Rixxa",
+                    points  = {
+                        { 0.320, 0.240 },
+                        { 0.351, 0.198 },
+                        { 0.376, 0.219 },
+                        { 0.392, 0.250 },
+                        { 0.535, 0.205 },
+                    },
+                },
+            },
+        },
+        -- 4. Mogul Razdunk (boss 4).
+        {
+            step      = 4,
+            priority  = 1,
+            bossIndex = 4,
+            title     = "Mogul Razdunk",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1010 },
+                    kind    = "path",
+                    note    = "After defeating ^Rixxa Fluxflame^, continue east and go up the long hill to reach the final boss, ^Mogul Razdunk^.",
+                    minNote = "East up hill to Razdunk",
+                    points  = {
+                        { 0.588, 0.198 },
+                        { 0.659, 0.205 },
+                        { 0.734, 0.299 },
+                        { 0.728, 0.330 },
+                        { 0.713, 0.353 },
+                    },
+                },
             },
         },
     },

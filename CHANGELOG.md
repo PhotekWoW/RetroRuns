@@ -2,6 +2,18 @@
 
 All notable changes to RetroRuns are documented here.
 
+## [3.6.3] - 2026-12-13
+
+### Added
+- **The MOTHERLODE!! (BfA) is routed.**
+- **Custom Picker Art.** The Picker pops up as you approach a legacy instance to let you choose difficulty based on remaining unlocks and lockout state. We're rolling out custom, expansion-themed art for each one. Classic, TBC and WotLK available today.
+
+### Changed
+- **Picker refinements.** The title plate fits its name, the crest is the RetroRuns letters alone and smaller, the difficulty tabs have more room around their text, and the gem holds still when an instance has only one difficulty.
+
+### Fixed
+- **The Live Preview in the Picker settings keeps its size when you press Reset Here.**
+
 ## [3.6.2] - 2026-12-11
 
 ### Added

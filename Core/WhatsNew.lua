@@ -26,6 +26,31 @@
 local RR = RetroRuns
 RR.WhatsNew = {
 {
+    version  = "3.6.3",
+    date     = "2026-12-13",
+    sections = {
+        {
+            heading = "Added",
+            bullets = {
+                "**The MOTHERLODE!! (BfA) is routed.**",
+                "**Custom Picker Art.** The Picker pops up as you approach a legacy instance to let you choose difficulty based on remaining unlocks and lockout state. We're rolling out custom, expansion-themed art for each one. Classic, TBC and WotLK available today.",
+            },
+        },
+        {
+            heading = "Changed",
+            bullets = {
+                "**Picker refinements.** The title plate fits its name, the crest is the RetroRuns letters alone and smaller, the difficulty tabs have more room around their text, and the gem holds still when an instance has only one difficulty.",
+            },
+        },
+        {
+            heading = "Fixed",
+            bullets = {
+                "**The Live Preview in the Picker settings keeps its size when you press Reset Here.**",
+            },
+        },
+    },
+},
+{
     version  = "3.6.2",
     date     = "2026-12-11",
     sections = {
@@ -102,33 +127,6 @@ RR.WhatsNew = {
             heading = "Fixed",
             bullets = {
                 "**Freehold's entrance location is fixed**, so travel takes you to the door and the difficulty Picker appears there.",
-            },
-        },
-    },
-},
-{
-    version  = "3.6.0",
-    date     = "2026-11-29",
-    sections = {
-        {
-            heading = "Added",
-            bullets = {
-                "**Started Battle for Azeroth (BfA) Dungeons!** Waycrest Manor first. The game randomizes the route in this dungeon for each lockout. We have route detection built in.",
-            },
-        },
-        {
-            heading = "Changed",
-            bullets = {
-                "**Loot toasts give every item name the same size and line it up beside the icon**, so a stack of toasts reads as a list.",
-                "**The End of Run Summary leaves more room under the appearance icons.**",
-            },
-        },
-        {
-            heading = "Fixed",
-            bullets = {
-                "**Expanding the panel from the minimized bar while a dungeon is still finding its route no longer squashes the frame.**",
-                "**The Instance Limit count keeps each instance until an hour after you leave it**, the way the game counts, so it no longer reads 9 while the game turns you away at 10.",
-                "**Leaving an instance in the middle of a boss fight no longer leaves the Traveling note stuck on that fight.**",
             },
         },
     },
