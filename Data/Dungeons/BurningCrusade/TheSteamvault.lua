@@ -125,7 +125,7 @@ RetroRuns_DungeonData[261] = {
                     completionCheck = true,
                     triggeredBy = { dialog = { npc = "Coilfang Door Controller", match = "faint echo" } },
                     points      = {
-                        { 0.541, 0.096 },
+                        { 0.5433, 0.1013 },
                     },
                 },
                 {
@@ -169,7 +169,7 @@ RetroRuns_DungeonData[261] = {
                     completionCheck = true,
                     triggeredBy = { dialog = { npc = "Coilfang Door Controller", match = "loud rumble" } },
                     points      = {
-                        { 0.313, 0.839 },
+                        { 0.3161, 0.8399 },
                     },
                 },
                 {

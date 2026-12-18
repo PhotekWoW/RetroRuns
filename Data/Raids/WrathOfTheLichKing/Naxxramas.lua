@@ -1317,7 +1317,7 @@ RetroRuns_Data[533] = {
                     note        = "After killing ^Loatheb^, click on the ^Naxxramas Portal^ to be teleported back to the entrance.",
                     minNote     = "Click Naxxramas Portal",
                     points      = {
-                        { 0.791, 0.282 },
+                        { 0.7815, 0.2847 },
                     },
                 },
                 {
@@ -1420,7 +1420,7 @@ RetroRuns_Data[533] = {
                     note        = "After defeating ^The Four Horsemen^, click the ^Naxxramas Portal^ to be teleported back to the entrance.",
                     minNote     = "Click Naxxramas Portal",
                     points      = {
-                        { 0.272, 0.812 },
+                        { 0.2790, 0.8037 },
                     },
                 },
                 {
@@ -1546,7 +1546,7 @@ RetroRuns_Data[533] = {
                     note        = "After defeating ^Thaddius^, click the ^Naxxramas Portal^.",
                     minNote     = "Click Naxxramas Portal",
                     points      = {
-                        { 0.268, 0.095 },
+                        { 0.2711, 0.1053 },
                     },
                 },
                 {
@@ -1557,7 +1557,7 @@ RetroRuns_Data[533] = {
                     note        = "After teleporting, click the ^Orb of Naxxramas^ right next to you.",
                     minNote     = "Click Orb of Naxxramas",
                     points      = {
-                        { 0.541, 0.519 },
+                        { 0.5351, 0.5026 },
                     },
                 },
                 {

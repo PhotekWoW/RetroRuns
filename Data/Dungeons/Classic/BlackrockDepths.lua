@@ -710,7 +710,7 @@ RetroRuns_DungeonData[228] = {
                     mapLabel    = "Click Lock",
                     mapLabelPos = "above",
                     completionCheck = true,
-                    points      = { { 0.406, 0.601 } },
+                    points      = { { 0.4066, 0.6088 } },
                 },
                 {
                     -- Gated on the scenario criterion "Unlock the
@@ -724,7 +724,7 @@ RetroRuns_DungeonData[228] = {
                     triggeredBy = { scenario = 25080 },
                     note        = "After clicking ^The Shadowforge Lock^, go up the stairs and take the northeast path to ^East Garrison^. Continue along the linear path until you reach ^General Angerforge^.",
                     minNote     = "Follow paths to Angerforge",
-                    points      = { { 0.406, 0.601 } },
+                    points      = { { 0.4066, 0.6088 } },
                 },
                 {
                     -- Noteless continuation: the walk to Angerforge on the
@@ -946,7 +946,7 @@ RetroRuns_DungeonData[228] = {
                     mapLabel    = "Talk to Doom'rel",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.572, 0.209 },
+                        { 0.5670, 0.2178 },
                     },
                 },
             },
@@ -982,7 +982,7 @@ RetroRuns_DungeonData[228] = {
                     mapLabelPos = "above",
                     completionCheck = true,
                     points      = {
-                        { 0.720, 0.066 },
+                        { 0.7175, 0.0686 },
                     },
                 },
                 {

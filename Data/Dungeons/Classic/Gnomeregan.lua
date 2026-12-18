@@ -157,7 +157,7 @@ RetroRuns_DungeonData[231] = {
                     mapLabel    = "Talk to Blastmaster",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.825, 0.654 },
+                        { 0.8191, 0.6510 },
                     },
                 },
             },

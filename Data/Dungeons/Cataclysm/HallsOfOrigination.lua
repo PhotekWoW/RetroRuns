@@ -205,7 +205,7 @@ RetroRuns_DungeonData[70] = {
                     mapLabelPos     = "right",
                     completionCheck = true,
                     points          = {
-                        { 0.561, 0.428 },
+                        { 0.5614, 0.4399 },
                     },
                 },
                 {
@@ -244,7 +244,7 @@ RetroRuns_DungeonData[70] = {
                     minNote  = "Click Transit Device in middle of room",
                     mapLabel = "Click Transit Device",
                     points   = {
-                        { 0.561, 0.280 },
+                        { 0.5616, 0.2735 },
                     },
                 },
                 {
@@ -287,7 +287,7 @@ RetroRuns_DungeonData[70] = {
                     minNote  = "West to Transit Device",
                     mapLabel = "Click Transit Device",
                     points   = {
-                        { 0.383, 0.493 },
+                        { 0.3885, 0.4948 },
                     },
                 },
                 {
@@ -298,7 +298,7 @@ RetroRuns_DungeonData[70] = {
                     mapLabel    = "Take Lift",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.660, 0.473 },
+                        { 0.6639, 0.4819 },
                     },
                 },
                 {
@@ -331,7 +331,7 @@ RetroRuns_DungeonData[70] = {
                     minNote  = "West to Transit Device",
                     mapLabel = "Click Transit Device",
                     points   = {
-                        { 0.383, 0.493 },
+                        { 0.3885, 0.4948 },
                     },
                 },
                 {
@@ -342,7 +342,7 @@ RetroRuns_DungeonData[70] = {
                     mapLabel    = "Take Lift",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.660, 0.473 },
+                        { 0.6639, 0.4819 },
                     },
                 },
                 {
@@ -375,7 +375,7 @@ RetroRuns_DungeonData[70] = {
                     minNote  = "West to Transit Device",
                     mapLabel = "Click Transit Device",
                     points   = {
-                        { 0.383, 0.493 },
+                        { 0.3885, 0.4948 },
                     },
                 },
                 {
@@ -386,7 +386,7 @@ RetroRuns_DungeonData[70] = {
                     mapLabel    = "Take Lift",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.660, 0.473 },
+                        { 0.6639, 0.4819 },
                     },
                 },
                 {
@@ -418,7 +418,7 @@ RetroRuns_DungeonData[70] = {
                     minNote  = "West to Transit Device",
                     mapLabel = "Click Transit Device",
                     points   = {
-                        { 0.383, 0.493 },
+                        { 0.3885, 0.4948 },
                     },
                 },
                 {
@@ -429,7 +429,7 @@ RetroRuns_DungeonData[70] = {
                     mapLabel    = "Take Lift",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.660, 0.473 },
+                        { 0.6639, 0.4819 },
                     },
                 },
                 {

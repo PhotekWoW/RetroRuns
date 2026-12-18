@@ -244,7 +244,7 @@ RetroRuns_DungeonData[239] = {
                     mapLabel    = "Click Keystone",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.448, 0.742 },
+                        { 0.4537, 0.7368 },
                     },
                 },
             },
@@ -418,7 +418,7 @@ RetroRuns_DungeonData[239] = {
                     mapLabel    = "Click Altar",
                     mapLabelPos = "right",
                     points      = {
-                        { 0.565, 0.537 },
+                        { 0.5605, 0.5303 },
                     },
                 },
             },

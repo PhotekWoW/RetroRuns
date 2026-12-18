@@ -138,6 +138,38 @@ local ART_SETS = {
         crestAbove = 66, plateTitleTop = 45, plateLineBottom = 149, wingRunStart = 265,
         swordY = 48, swordTuck = 3,
     }),
+    ["Mists of Pandaria"] = ArtSet("-MoP", {
+        crestAbove = 64, plateTitleTop = 50, plateLineBottom = 156,
+        wingRunStart = 262, wingRunEnd = 338, beamY = 77,
+        plateToBar = 8, capInset = 220, tabTop = 38, selRaise = 30, gemTop = -14,
+    }, {
+        barCap     = { "bar", 0, 0, 206, 251 },
+        barBand    = { "bar", 208, 0, 256, 251 },
+        plainBand  = { "tabs", 70, 0, 198, 170 },
+        selEnd     = { "tabs", 414, 0, 130, 210 },
+        selBand    = { "tabs", 548, 0, 86, 210 },
+        gem        = { "tabs", 862, 0, 92, 84 },
+        plateWing  = { "plate", 0, 0, 365, 181 },
+        plateBand  = { "plate", 369, 0, 256, 181 },
+        plateBeam  = { "plate", 629, 0, 317, 32 },
+    }),
+    ["Cataclysm"] = ArtSet("-Cataclysm", {
+        crestAbove = 64, plateTitleTop = 50, plateLineBottom = 157, lineInBand = false,
+        wingRunStart = 300, wingRunEnd = 330,
+        plateToBar = 7, capInset = 234, tabTop = 45, selRaise = 33, gemTop = -17,
+        swordY = 52, swordTuck = 58,
+    }, {
+        barCap     = { "bar", 0, 0, 239, 256 },
+        barBand    = { "bar", 244, 0, 232, 256 },
+        plainBand  = { "tabs", 70, 0, 198, 170 },
+        selEnd     = { "tabs", 414, 0, 130, 210 },
+        selBand    = { "tabs", 548, 0, 86, 210 },
+        gem        = { "tabs", 862, 0, 93, 89 },
+        plateWing  = { "plate", 0, 0, 365, 188 },
+        plateBand  = { "plate", 369, 0, 256, 188 },
+        plateBeam  = { "plate", 629, 190, 299, 36 },
+        plateSword = { "plate", 0, 192, 384, 84 },
+    }, { plate = { 1024, 512 } }),
 }
 local SELECT_FADE = 0.25
 local GEM_LOW_ALPHA, GEM_HALF_PERIOD = 0.35, 1.4

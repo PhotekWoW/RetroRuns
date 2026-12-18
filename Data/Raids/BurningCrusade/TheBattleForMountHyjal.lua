@@ -298,7 +298,7 @@ RetroRuns_Data[534] = {
                     mapLabel    = "Talk to Jaina",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.104, 0.619 },
+                        { 0.1056, 0.6372 },
                     },
                 },
                 {
@@ -314,7 +314,7 @@ RetroRuns_Data[534] = {
                     note        = "Talk to ^Thrall^ to start the fight with ^Kaz'rogal^.",
                     minNote     = "Talk to Thrall for Kaz'rogal",
                     points      = {
-                        { 0.478, 0.431 },
+                        { 0.4795, 0.4175 },
                     },
                 },
             },
@@ -337,7 +337,7 @@ RetroRuns_Data[534] = {
                     note        = "After killing ^Kaz'rogal^, talk to ^Thrall^ again to start the encounter against ^Azgalor^.",
                     minNote     = "Talk to Thrall for Azgalor",
                     points      = {
-                        { 0.478, 0.431 },
+                        { 0.4795, 0.4175 },
                     },
                 },
             },
@@ -392,7 +392,7 @@ RetroRuns_Data[534] = {
                     mapLabel    = "Talk to Tyrande",
                     mapLabelPos = "below",
                     points      = {
-                        { 0.742, 0.587 },
+                        { 0.7432, 0.5777 },
                     },
                 },
             },

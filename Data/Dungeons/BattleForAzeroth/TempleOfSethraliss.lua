@@ -16,12 +16,13 @@ RetroRuns_DungeonData[1030] = {
     availableDifficulties = { 14, 15, 16 },
     unsavedDifficulties = { 15 },
     patch             = "8.0.1",
+    routedIn          = "3.7.0",
     timewalking       = true,
 
     entrance = {
         mapID = 864,
-        x     = 0.5193,
-        y     = 0.2431,
+        x     = 0.5190,
+        y     = 0.2490,
     },
 
     bosses = {
@@ -80,6 +81,7 @@ RetroRuns_DungeonData[1030] = {
             name               = "Avatar of Sethraliss",
             journalEncounterID = 2145,
             dungeonEncounterID = 2127,
+            soloTip            = "Heal the boss to win. |cffF259C7Healers:|r one heal on the boss should do it. |cffF259C7Others:|r kill adds to spawn orbs that heal the boss when you walk through them.",
             achievements       = {
             },
             loot = {
@@ -102,6 +104,165 @@ RetroRuns_DungeonData[1030] = {
             },
             specialLoot = {
                 { id = 278982, kind = "decor", name = "Hatchery of Hissing Eggs", decorID = 26198 },
+            },
+        },
+    },
+
+    exitNote    = "Talk to ^Avatar of Sethraliss^ to be teleported to the entrance.",
+    minExitNote = "Talk to Avatar for teleport",
+
+    routing = {
+        -- 1. Adderis and Aspix (boss 1).
+        {
+            step      = 1,
+            priority  = 1,
+            bossIndex = 1,
+            title     = "Adderis and Aspix",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1038 },
+                    kind    = "path",
+                    note    = "After zoning in, proceed ahead and down the stairs to reach ^Adderis and Aspix^.",
+                    minNote = "Ahead to Adderis and Aspix",
+                    points  = {
+                        { 0.681, 0.944 },
+                        { 0.703, 0.933 },
+                        { 0.712, 0.902 },
+                        { 0.708, 0.843 },
+                        { 0.720, 0.815 },
+                        { 0.724, 0.781 },
+                        { 0.713, 0.749 },
+                        { 0.688, 0.762 },
+                    },
+                },
+            },
+        },
+        -- 2. Merektha (boss 2).
+        {
+            step      = 2,
+            priority  = 1,
+            bossIndex = 2,
+            title     = "Merektha",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1038 },
+                    kind    = "path",
+                    note    = "After killing ^Adderis and Aspix^, exit west and the path will lead you straight to ^Merektha^. Clear trash in the boss room to trigger the encounter.",
+                    minNote = "West to Merektha, clear trash",
+                    points  = {
+                        { 0.665, 0.763 },
+                        { 0.637, 0.730 },
+                        { 0.599, 0.725 },
+                        { 0.561, 0.730 },
+                        { 0.525, 0.730 },
+                        { 0.505, 0.758 },
+                        { 0.486, 0.786 },
+                        { 0.459, 0.776 },
+                        { 0.441, 0.717 },
+                        { 0.433, 0.546 },
+                    },
+                },
+            },
+        },
+        -- 3. Galvazzt (boss 3).
+        {
+            step      = 3,
+            priority  = 1,
+            bossIndex = 3,
+            title     = "Galvazzt",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1038 },
+                    kind    = "path",
+                    note    = "After defeating ^Merektha^, exit east and follow the path to ^Galvazzt^. Kill the nearby trash on the way in to spawn the boss.",
+                    minNote = "East to Galvazzt, clear trash",
+                    points  = {
+                        { 0.454, 0.503 },
+                        { 0.498, 0.485 },
+                        { 0.512, 0.469 },
+                        { 0.513, 0.431 },
+                        { 0.504, 0.342 },
+                        { 0.471, 0.334 },
+                    },
+                },
+            },
+        },
+        -- 4. Avatar of Sethraliss (boss 4). Both Eyes open the door out of
+        --    the Bazaar of Watchful Eyes.
+        {
+            step      = 4,
+            priority  = 1,
+            bossIndex = 4,
+            title     = "Avatar of Sethraliss",
+            requires  = { },
+            drawCurrentSegOnly = true,
+            segments  = {
+                {
+                    when    = { mapID = 1038 },
+                    kind    = "path",
+                    note    = "After killing ^Galvazzt^, continue north to the next area.",
+                    minNote = "North to next area",
+                    points  = {
+                        { 0.457, 0.261 },
+                        { 0.448, 0.217 },
+                        { 0.417, 0.175 },
+                    },
+                },
+                {
+                    when    = { mapID = 1043 },
+                    kind    = "path",
+                    note    = "Dodge orbs as you make your way across the bridge.",
+                    minNote = "Cross bridge, dodge orbs",
+                    points  = { },
+                },
+                {
+                    when            = { mapID = 1043, subZone = "The Bazaar of Watchful Eyes" },
+                    kind            = "poi",
+                    note            = "Channel both of the ^Eye of Sethraliss^ to 100% to unlock the door to the final boss. At 60% on each one, kill trash to continue channeling.",
+                    minNote         = "Channel both Eyes to unlock the door",
+                    progressCount   = { done = 0, total = 2 },
+                    noMarker        = true,
+                    markAllPoints   = true,
+                    highlightCircle = true,
+                    points          = {
+                        { 0.514, 0.755 },
+                        { 0.645, 0.705 },
+                    },
+                },
+                {
+                    when            = { mapID = 1043 },
+                    kind            = "poi",
+                    triggeredBy     = {
+                        vignette  = 7862,
+                        remaining = 1,
+                        dialog    = { match = "The way forward opens" },
+                    },
+                    note            = "Channel both of the ^Eye of Sethraliss^ to 100% to unlock the door to the final boss. At 60% on each one, kill trash to continue channeling.",
+                    minNote         = "Channel both Eyes to unlock the door",
+                    progressCount   = { done = 1, total = 2 },
+                    noMarker        = true,
+                    markAllPoints   = true,
+                    highlightCircle = true,
+                    ringVignette    = 7862,
+                    points          = {
+                        { 0.514, 0.755 },
+                        { 0.645, 0.705 },
+                    },
+                },
+                {
+                    when        = { mapID = 1043 },
+                    kind        = "path",
+                    triggeredBy = { dialog = { match = "The way forward opens" } },
+                    note        = "With the door open, continue northwest to reach the final boss. Clear trash, and talk to ^Avatar of Sethraliss^ to begin the encounter.",
+                    minNote     = "Northwest to Avatar of Sethraliss",
+                    points      = {
+                        { 0.528, 0.593 },
+                        { 0.398, 0.275 },
+                    },
+                },
             },
         },
     },

@@ -1191,7 +1191,7 @@ RetroRuns_Data[1530] = {
                     note     = "After zoning in, proceed down the first hallway and clear the scorpion trash to open a door on your right. Click the ^Suramar Portal^ and teleport to the ^Nightspire^.",
                     minNote  = "Teleport to Nightspire",
                     points   = {
-                        { 0.362, 0.873 },
+                        { 0.3662, 0.8746 },
                     },
                 },
                 {

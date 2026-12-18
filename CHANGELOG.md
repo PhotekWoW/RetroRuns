@@ -2,6 +2,31 @@
 
 All notable changes to RetroRuns are documented here.
 
+## [3.7.0] - 2026-12-18
+
+### Added
+- **Introducing the Radar.** Route lines on the minimap and a compass to point the way. An entirely new and original method for tracking your location inside instances. Turn it on or off on the new Radar page in Settings. Experimental! Please report issues.
+  - **Minimap Route:** the route draws on your minimap again, in your route colors.
+  - **Radar Dial:** a small compass. The middle arrow is you. Line it up with the outside pointer to point the way. Drag it where you like, or resize it from the corners.
+  - It only works inside instances when solo, and it goes on hold during boss fights.
+  - We drew inspiration from some of the innovation happening in the WoW Forever addon community, then built it our own way.
+- **Temple of Sethraliss (BfA) is routed.** The route keeps count of the Eyes of Sethraliss, and each Eye's red ring disappears once it's done.
+- **More Custom Picker Art.** Cataclysm and Mists of Pandaria instances now have their own art at their entrances.
+
+### Changed
+- **Dozens of route markers now sit where you actually need to stand**, most of them in Ulduar, Dragon Soul and the Caverns of Time dungeons. The compass arrow requires things to be a lot more precise!
+- **Ulduar's route runs straight to Flame Leviathan.** You no longer need to talk to Brann or wait for the shield to drop.
+- **Dragon Soul's route keeps up with you at Wyrmrest Summit.** The portal shows once you're riding Nethestrasz, and Thrall shows once he's ready to talk.
+- **Walking back the way you came colors the route again.** The gray trail only shows behind you.
+- **The main panel's resize corners light up when your mouse is hovering the panel.** For a better indicator that you can resize the panel in this way.
+- **Raids without a SKIP route load right away.** The FULL/SKIP choice only shows when there's a SKIP to pick.
+
+### Fixed
+- **Each Raid Finder wing is treated as its own run.** It lists only that wing's bosses, no longer says it's resuming a route, and the End of Run Summary counts only that wing.
+- **A route path no longer turns gray after a reload when you haven't walked it yet.**
+- **The End of Run Summary keeps your kills and loot if you log out for more than half an hour mid-run.**
+- **Clicking a route color swatch again closes the color picker.** It keeps the color you picked.
+
 ## [3.6.3] - 2026-12-13
 
 ### Added

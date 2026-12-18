@@ -245,8 +245,6 @@ RetroRuns_DungeonData[64] = {
                 {
                     when        = { mapID = 310 },
                     kind        = "poi",
-                    note        = "After defeating ^Baron Ashbury^ and witnessing some dialog, follow the packleader around the corner and he will open a door for you. Follow the long path to a stairwell leading down to ^Baron Silverlaine^.",
-                    minNote     = "Follow packleader, path to Silverlaine's stairs",
                     mapLabel    = "Downstairs to Silverlaine",
                     mapLabelPos = "upper-right",
                     points      = {

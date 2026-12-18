@@ -165,8 +165,6 @@ RetroRuns_DungeonData[282] = {
                 {
                     when          = { mapID = 143 },
                     kind          = "poi",
-                    note          = "After zoning in, work your way around to the end of the path and click the ^Nexus Portal^ to be teleported to ^Drakos the Interrogator^.",
-                    minNote       = "Click Portal then kill Drakos",
                     mapLabel      = "Click Nexus Portal",
                     mapLabelPos   = "below",
                     mapLabelPulse = true,
@@ -297,7 +295,7 @@ RetroRuns_DungeonData[282] = {
                     mapLabel    = "Mage-Lord Urom",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.539, 0.447 },
+                        { 0.5384, 0.4493 },
                     },
                 },
             },

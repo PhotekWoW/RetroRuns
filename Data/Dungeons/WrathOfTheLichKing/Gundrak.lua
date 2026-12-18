@@ -179,7 +179,7 @@ RetroRuns_DungeonData[274] = {
                     mapLabelPos   = "above",
                     mapLabelPulse = true,
                     points        = {
-                        { 0.531, 0.485 },
+                        { 0.5362, 0.4866 },
                     },
                 },
                 {
@@ -216,7 +216,7 @@ RetroRuns_DungeonData[274] = {
                     mapLabelPos   = "above",
                     mapLabelPulse = true,
                     points        = {
-                        { 0.464, 0.612 },
+                        { 0.4655, 0.6221 },
                     },
                 },
                 {
@@ -258,7 +258,7 @@ RetroRuns_DungeonData[274] = {
                     mapLabelPos   = "above",
                     mapLabelPulse = true,
                     points        = {
-                        { 0.404, 0.491 },
+                        { 0.3977, 0.4917 },
                     },
                 },
                 {
@@ -320,7 +320,7 @@ RetroRuns_DungeonData[274] = {
                     mapLabelPos   = "above",
                     mapLabelPulse = true,
                     points        = {
-                        { 0.404, 0.491 },
+                        { 0.3977, 0.4917 },
                     },
                 },
                 {

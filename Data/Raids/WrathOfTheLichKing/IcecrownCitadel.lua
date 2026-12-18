@@ -1244,8 +1244,6 @@ RetroRuns_Data[631] = {
                     faction     = "Alliance",
                     mapLabel    = "Talk to Muradin",
                     mapLabelPos = "below",
-                    note        = "After reaching the top of the elevator, follow the path to the west until you arrive on the ship. Talk to ^Muradin Bronzebeard^ to start the encounter.",
-                    minNote     = "Talk to Muradin on Ship",
                     points      = {
                         { 0.215, 0.610 },
                     },
@@ -1272,8 +1270,6 @@ RetroRuns_Data[631] = {
                     faction     = "Horde",
                     mapLabel    = "Talk to Saurfang",
                     mapLabelPos = "above",
-                    note        = "After reaching the top of the elevator, follow the path to the east until you arrive on the ship. Talk to ^High Overlord Saurfang^ to start the encounter.",
-                    minNote     = "Talk to Saurfang on Ship",
                     points      = {
                         { 0.735, 0.629 },
                     },
@@ -1401,7 +1397,7 @@ RetroRuns_Data[631] = {
                     note        = "After defeating ^Festergut^, click the ^Gas Release Valve^ on the left side of the exit door. Then follow the path around to ^Rotface^.",
                     minNote     = "Click Valve then Rotface",
                     points      = {
-                        { 0.243, 0.634 },
+                        { 0.2385, 0.6364 },
                     },
                 },
                 {
@@ -1434,7 +1430,7 @@ RetroRuns_Data[631] = {
                     note        = "After killing ^Rotface^, click the ^Ooze Release Valve^ on the right side of the exit door. Then follow the path to ^Professor Putricide^.",
                     minNote     = "Click Valve then Professor",
                     points      = {
-                        { 0.245, 0.440 },
+                        { 0.2385, 0.4387 },
                     },
                 },
                 {
@@ -1666,10 +1662,8 @@ RetroRuns_Data[631] = {
                     kind        = "poi",
                     mapLabel    = "Teleport to Upper Spire",
                     mapLabelPos = "above",
-                    note        = "After killing ^Sindragosa^, backtrack slightly up the stairs and head up the western ramp to reach a ^Scourge Transporter^. Use it to teleport to ^Upper Spire^.",
-                    minNote     = "Teleport to Upper Spire",
                     points      = {
-                        { 0.250, 0.328 },
+                        { 0.2605, 0.3328 },
                     },
                 },
                 {
@@ -1696,7 +1690,7 @@ RetroRuns_Data[631] = {
                     note        = "After teleporting, proceed to the center of the ring and step on the teleporter.",
                     minNote     = "Step on teleporter",
                     points      = {
-                        { 0.517, 0.532 },
+                        { 0.5183, 0.5371 },
                     },
                 },
                 {

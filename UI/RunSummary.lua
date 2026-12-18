@@ -274,7 +274,8 @@ local function RenderRunStats(raid, record)
     -- The account's fastest clear here: green when this run set it, with the
     -- holder named when it is another character.
     local best = RR.RunHistory and RR.RunHistory.BestTime(raid,
-        record and record.difficultyID or RR.state.currentDifficultyID)
+        record and record.difficultyID or RR.state.currentDifficultyID,
+        record and record.wing or RR.RunHistory.CurrentWing())
     if best then
         local value = Color((best.mine and record and record.newBest) and GREEN_HEX or VALUE_HEX,
             SecondsToTime(best.seconds, false, false, 2))
@@ -289,12 +290,22 @@ local function RenderRunStats(raid, record)
     local bucket = RR:FoldDifficulty(raid, RR.state.currentDifficultyID)
     local counts = RR:GetPerDifficultyKillCountsForRaid(raid)
     local count = bucket and counts and counts[bucket]
+    local bosses = raid.bosses or {}
+    -- A Raid Finder wing answers for its own bosses.
+    local wing = RR:GetActiveWing()
+    if wing and wing.bosses then
+        bosses, count = {}, { complete = 0, total = #wing.bosses }
+        for _, bossIndex in ipairs(wing.bosses) do
+            bosses[#bosses + 1] = RR:GetBossByIndex(bossIndex)
+            if RR:IsBossKilled(bossIndex) then count.complete = count.complete + 1 end
+        end
+    end
     if count and count.total and count.total > 0 then
         local hex = (count.complete >= count.total) and GREEN_HEX or VALUE_HEX
         local fs = AddPair(RR.L["Bosses Defeated:"],
             Color(hex, ("%d/%d"):format(count.complete, count.total)))
         local skipped = {}
-        for _, boss in ipairs(raid.bosses or {}) do
+        for _, boss in ipairs(bosses) do
             if RR:BossReachableHere(boss.index) and not RR:IsBossKilled(boss.index) then
                 skipped[#skipped + 1] = RR:GetLocalizedBossName(boss) or boss.name
             end

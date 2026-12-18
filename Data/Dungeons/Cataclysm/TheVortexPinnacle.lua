@@ -180,7 +180,7 @@ RetroRuns_DungeonData[68] = {
                     mapLabel    = "Click Slipstream",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.483, 0.800 },
+                        { 0.4867, 0.8022 },
                     },
                 },
                 {

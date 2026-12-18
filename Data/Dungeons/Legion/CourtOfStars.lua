@@ -124,7 +124,7 @@ RetroRuns_DungeonData[800] = {
                     mapLabelPos     = "above",
                     completionCheck = true,
                     points          = {
-                        { 0.110, 0.682 },
+                        { 0.1053, 0.6881 },
                     },
                 },
                 {

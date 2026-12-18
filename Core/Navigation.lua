@@ -1982,6 +1982,17 @@ function RR:GetProgressRows()
         end
     end
 
+    -- An LFR wing lists its own bosses only.
+    local wing = self:GetActiveWing()
+    if wing and wing.bosses then
+        local inWing, wingOrder = {}, {}
+        for _, bossIndex in ipairs(wing.bosses) do inWing[bossIndex] = true end
+        for _, boss in ipairs(order) do
+            if inWing[boss.index] then wingOrder[#wingOrder + 1] = boss end
+        end
+        order = wingOrder
+    end
+
     -- A boss unavailable here renders grayed and uncounted, not hidden.
     local activeBucket = self:FoldDifficulty(self.currentRaid, self.state.currentDifficultyID)
     local BUCKET_NAME  = { [14] = RR.L["Normal"], [15] = RR.L["Heroic"], [16] = RR.L["Mythic"], [17] = RR.L["LFR"] }

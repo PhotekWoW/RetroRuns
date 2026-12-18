@@ -106,7 +106,7 @@ RetroRuns_DungeonData[186] = {
                     mapLabel        = "Talk to Thrall",
                     completionCheck = true,
                     points          = {
-                        { 0.499, 0.194 },
+                        { 0.4872, 0.1974 },
                     },
                 },
                 {
@@ -137,7 +137,7 @@ RetroRuns_DungeonData[186] = {
                     mapLabel        = "Talk to Thrall",
                     completionCheck = true,
                     points          = {
-                        { 0.575, 0.279 },
+                        { 0.5700, 0.2816 },
                     },
                 },
                 {
@@ -166,7 +166,7 @@ RetroRuns_DungeonData[186] = {
                     mapLabel        = "Fly on Life Warden",
                     completionCheck = true,
                     points          = {
-                        { 0.398, 0.498 },
+                        { 0.3993, 0.5083 },
                     },
                 },
                 {
@@ -181,7 +181,7 @@ RetroRuns_DungeonData[186] = {
                     drawWhenOpen    = true,
                     completionCheck = true,
                     points          = {
-                        { 0.498, 0.671 },
+                        { 0.4939, 0.6820 },
                     },
                 },
                 {

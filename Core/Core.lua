@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 local ADDON_NAME = "RetroRuns"
-local VERSION    = "3.6.3"
+local VERSION    = "3.7.0"
 
 -------------------------------------------------------------------------------
 -- Namespace
@@ -133,6 +133,17 @@ RetroRuns = {
         -- Toggled by the checkbox on the world map; route markers are
         -- unaffected.
         mapPois = true,
+        -- minimapRoute: the route drawn on the minimap inside instances.
+        -- radarEnabled: the Radar as a whole, over the two below.
+        radarEnabled = true,
+        minimapRoute = true,
+        minimapRouteComet = true,
+        -- routeDial: the compass dial that points along the route inside
+        -- instances.
+        routeDial = true,
+        routeDialDistance = true,
+        routeDialOpacity = 0.5,
+        routeDialScale = 0.8,
         -- Picker: the difficulty bar at instance entrances, and its two
         -- optional lines per difficulty.
         pickerEnabled = true,
@@ -193,6 +204,7 @@ end
 -- Print the login banner, then flush anything queued behind it. Called
 -- from the PLAYER_LOGIN handler's timer.
 function RR:ShowLoginBanner()
+    if self.InstallChattynatorFilter then self:InstallChattynatorFilter() end
     self:Print((RR.L["|cffaaaaaav%s loaded. Type |r|cffffffff/rr help|r|cffaaaaaa for commands.|r"]):format(VERSION))
     self._bannerShown = true
     for _, msg in ipairs(self._bannerQueue) do
@@ -1248,8 +1260,7 @@ function RR:InitializeDB()
     RetroRunsDB.tmogClassFilter      = nil
     RetroRunsDB.tmogClassFilterOwner = nil
 
-    -- The minimap route's settings; the route is gone.
-    RetroRunsDB.minimapRoute        = nil
+    -- An option the minimap route no longer has.
     RetroRunsDB.minimapRouteFlicker = nil
 end
 
@@ -3147,7 +3158,7 @@ function RR:LoadCurrentRaid(variant)
     -- the full panel open on every raid load overrides a deliberate
     -- setting to show something the bar already says.
     self:SetSetting("showPanel", true)
-    self:RefreshAll()
+    self:RefreshAll(true)
 end
 
 function RR:UnloadCurrentRaid()
@@ -3226,9 +3237,9 @@ function RR:HandleLocationChange()
     local zoneText    = (GetZoneText and GetZoneText())       or ""
     local subZoneText = (GetSubZoneText and GetSubZoneText()) or ""
     local minimapText = (GetMinimapZoneText and GetMinimapZoneText()) or ""
-    self:ZoneLog(("HLC fired. prev=%s curr=%s | zone=%q subZone=%q minimap=%q")
+    self:ZoneLog(("HLC fired. prev=%s curr=%s | zone=%q subZone=%q minimap=%q difficulty=%s")
         :format(mapName(previousMapID), mapName(currentMapID),
-                zoneText, subZoneText, minimapText))
+                zoneText, subZoneText, minimapText, tostring(info.difficultyID)))
 
     -- Landing in a set member's shrine names it before the route advances.
     if self.DetectSpawnFromSubZone then self:DetectSpawnFromSubZone(subZoneText) end
@@ -3348,6 +3359,8 @@ function RR:HandleLocationChange()
             -- or lockout, never from the one before it.
             self.state.activeRouteVariant = nil
             self.state.lastSeenRaidKey = key
+            -- A route question still up was asked for the last context.
+            if RR.UI and RR.UI.HideLoadDialog then RR.UI.HideLoadDialog() end
 
             -- An instance with no saved lockout has nothing on the server
             -- to sync from, so its kills come back from our own record.
@@ -3368,8 +3381,11 @@ function RR:HandleLocationChange()
             -- route variant is being restored, and they have no variants
             -- (and often no route). A Heroic or Mythic dungeon does carry
             -- a real lockout, so without this guard a re-entry after a
-            -- kill would resume a route that does not exist.
-            if supported.kind ~= "dungeon"
+            -- kill would resume a route that does not exist. Raid Finder
+            -- never takes it either: its wings share one lockout. Nor does
+            -- a Timewalking raid, which has no route.
+            local queuedRun = self:IsInLFR() or self:IsRouteStoodDownRun()
+            if supported.kind ~= "dungeon" and not queuedRun
                and self:HasPersistedProgressForCurrentLockout()
                and self:HasAnyKillThisLockout() then
                 -- Committed (a route loaded AND a boss dead): restore the
@@ -3386,7 +3402,7 @@ function RR:HandleLocationChange()
                             killed, total))
                 self:PrintAfterBanner((RR.L["Resuming %s route."]):format(routeWord))
             elseif supported.kind == "dungeon" and supported.skipRoute
-               and not self:IsRouteStoodDownRun() and self:DungeonRouteCommitted() then
+               and not queuedRun and self:DungeonRouteCommitted() then
                 -- A dungeon with a second route, already under way on the
                 -- one chosen: resume it without asking again.
                 self.state.loadedRaidKey = key
@@ -3394,11 +3410,10 @@ function RR:HandleLocationChange()
                 local routeWord = (self.state.activeRouteVariant == "skip")
                     and self:SkipRouteText(supported).word or RR.L["FULL"]
                 self:PrintAfterBanner((RR.L["Resuming %s route."]):format(routeWord))
-            elseif self:IsInLFR() or (supported.kind == "dungeon"
-                and not (supported.skipRoute and not self:IsRouteStoodDownRun())) then
-                -- Neither route variant applies in LFR, so load directly.
-                -- Dungeons load directly too, unless they carry a second
-                -- route (Dire Maul's Tribute run).
+            elseif queuedRun or not supported.skipRoute then
+                -- Only one route to follow, so load directly. The dialog is
+                -- for an instance with a second route (SKIP, or Dire Maul's
+                -- Tribute run).
                 self.state.loadedRaidKey = key
                 self:LoadCurrentRaid()
             else
@@ -3468,14 +3483,20 @@ end
 -- Global refresh
 -------------------------------------------------------------------------------
 
-function RR:RefreshAll()
+-- `loading` is a route just loaded: it needs its step and its paint even
+-- when no kill has changed.
+function RR:RefreshAll(loading)
     if self.currentRaid then
         local changed = self:SyncFromSavedRaidInfo(true)   -- request fresh server data
         self:ZoneLog(("RefreshAll: changed=%s"):format(tostring(changed)))
         -- The no-change early-out only holds where a lockout backs the sync.
         -- A lockout-less instance has no saved rows to diff, so its kill
         -- state changes without the sync ever reporting it.
-        if changed == false and self:GetCurrentLockoutId() then return end
+        if loading then
+            if not self.state.activeStep then self:ComputeNextStep() end
+        elseif changed == false and self:GetCurrentLockoutId() then
+            return
+        end
     else
         self.state.activeStep = nil
         -- Takes down a Prompt Me or summon question left open on the way out.
@@ -3896,12 +3917,17 @@ local function SanitizeForEditBox(text)
 end
 
 -- Public helper usable from any module. Pass any title + any body text.
-function RR:ShowCopyWindow(title, text)
+-- `selected` opens it with the text selected, ready for Ctrl+C.
+function RR:ShowCopyWindow(title, text, selected)
     local win = GetOrCreateCopyWindow()
     win.title:SetText(title or "|cffF259C7RETRO|r|cff4DCCFFRUNS|r  |cffaaaaaaDebug Output|r")
     win.editBox:SetText(SanitizeForEditBox(text or ""))
     win.editBox:SetCursorPosition(0)
     win:Show()
+    if selected then
+        win.editBox:SetFocus()
+        win.editBox:HighlightText()
+    end
 end
 
 -- Slash commands
@@ -4695,6 +4721,14 @@ RR.frame:SetScript("OnEvent", function(_, event, ...)
             RR:AdvanceProgress("widget")
         end
 
+    elseif event == "VIGNETTES_UPDATED" then
+        -- A map icon came or went; a gate counting icons reads them itself.
+        if RR.currentRaid and RR.state.loadedRaidKey
+            and RR:ActiveStepHasVignetteGate() then
+            RR:RecordOpenVignetteGates()
+            if RR:AdvanceProgress("vignette") then RR:RefreshAll() end
+        end
+
     elseif event == "ACHIEVEMENT_EARNED" or event == "NEW_MOUNT_ADDED"
         or event == "NEW_PET_ADDED" or event == "NEW_TOY_ADDED" then
         -- A collection just changed: a boss that had something left may
@@ -4842,6 +4876,7 @@ RR.frame:RegisterUnitEvent("UNIT_AURA", "player")
 RR.frame:RegisterEvent("QUEST_TURNED_IN")
 RR.frame:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
 RR.frame:RegisterEvent("UPDATE_UI_WIDGET")
+RR.frame:RegisterEvent("VIGNETTES_UPDATED")
 RR.frame:RegisterEvent("PLAYER_CONTROL_LOST")
 RR.frame:RegisterEvent("PLAYER_CONTROL_GAINED")
 RR.frame:RegisterEvent("UNIT_ENTERED_VEHICLE")

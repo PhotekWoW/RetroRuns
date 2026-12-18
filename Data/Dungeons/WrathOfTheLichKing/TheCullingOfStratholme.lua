@@ -329,7 +329,7 @@ RetroRuns_DungeonData[279] = {
                     poiSize         = 26,
                     completionCheck = true,
                     points          = {
-                        { 0.859, 0.607 },
+                        { 0.8645, 0.6147 },
                     },
                 },
                 {
@@ -337,21 +337,23 @@ RetroRuns_DungeonData[279] = {
                     -- disruptor landing in the bags opens the seg.
                     when            = { mapID = 130 },
                     kind            = "poi",
-                    note            = "After collecting the ^Arcane Disruptor^, go up through the Inn to arrive outside. Use the item on five different ^Suspicious Grain Crate^ which are marked with |TInterface\\GossipFrame\\AvailableQuestIcon:0|t on the map.",
+                    note            = "After collecting the ^Arcane Disruptor^, go up through the Inn to arrive outside. Use the item on five different ^Suspicious Grain Crate^ which are marked with |TInterface\\AddOns\\RetroRuns\\Media\\Icons\\QuestMarker:0|t on the map.",
                     minNote         = "Use Arcane Disruptor on 5 boxes",
                     mapLabel        = "Reveal Crates",
                     mapLabelPos     = "above",
                     markAllPoints   = true,
-                    poiIcon         = "Interface\\GossipFrame\\AvailableQuestIcon",
+                    -- "Plagued Crates Revealed = 1/5"
+                    markDoneWidget  = 539,
+                    poiKind         = "quest",
                     poiSize         = 18,
                     completionCheck = true,
                     triggeredBy     = { item = 37888 },
                     points          = {
-                        { 0.846, 0.588 },
-                        { 0.805, 0.600 },
-                        { 0.774, 0.537 },
-                        { 0.727, 0.555 },
-                        { 0.696, 0.506 },
+                        { 0.8387, 0.5905 },
+                        { 0.8121, 0.5975 },
+                        { 0.7785, 0.5492 },
+                        { 0.7342, 0.5498 },
+                        { 0.7012, 0.5125 },
                     },
                 },
                 {
@@ -371,7 +373,7 @@ RetroRuns_DungeonData[279] = {
                         { npc = "Chromie", match = "Good work with the crates" },
                     } },
                     points          = {
-                        { 0.469, 0.391 },
+                        { 0.4759, 0.3983 },
                     },
                 },
                 {

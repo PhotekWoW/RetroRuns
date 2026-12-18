@@ -29,6 +29,7 @@ end
 -- character, the character-only factions it stands highest with on the
 -- account. current: per character, the run in progress at each instance.
 -- bestTimes: per character, its fastest clear of each instance and difficulty.
+-- A Raid Finder wing has its own entry in both.
 local function Store()
     RetroRunsDB = RetroRunsDB or {}
     local store = RetroRunsDB.runHistory
@@ -43,13 +44,19 @@ local function Store()
     return store
 end
 
--- Clears saved data nothing reads any more: kill statistics and the run log.
+-- Clears saved data nothing reads any more: kill statistics, the run log and
+-- the Raid Finder times kept before each wing had its own.
 function History.DropRetiredCounts()
     local store = Store()
     store.logged, store.recountedMisses = nil, nil
     for _, character in pairs(store.learned) do character.statistics = nil end
     for _, runs in pairs(store.current) do
         for _, record in pairs(runs) do record.statAtStart, record.settled = nil, nil end
+    end
+    for _, times in pairs(store.bestTimes) do
+        for key in pairs(times) do
+            if key:match("^%d+:17$") then times[key] = nil end
+        end
     end
 end
 
@@ -276,9 +283,48 @@ local function InInstance()
     return inInstance and true or false
 end
 
+-- The Raid Finder wing the player is in, by its id; nil anywhere else.
+function History.CurrentWing()
+    if not RR:IsInLFR() then return nil end
+    local wingID = RR:GetCurrentLfgDungeonID()
+    local wings = RR.currentRaid and RR.currentRaid.lfrWings
+    local wing = wingID and wings and wings[wingID]
+    return wing and wing.aliasOf or wingID
+end
+
+-- Where a run's record is kept: by instance, and in Raid Finder by wing.
+local function RunSlot(raid, wing)
+    return wing and (raid.journalInstanceID .. ":" .. wing) or raid.journalInstanceID
+end
+
+-- Adds what a record gathered to the earlier one it stood in for.
+local function FoldInto(kept, fresh)
+    kept.kills = (kept.kills or 0) + (fresh.kills or 0)
+    kept.gold = (kept.gold or 0) + (fresh.gold or 0)
+    kept.sources, kept.reputation, kept.factionIDs =
+        kept.sources or {}, kept.reputation or {}, kept.factionIDs or {}
+    for sourceID in pairs(fresh.sources or {}) do kept.sources[sourceID] = true end
+    for faction, amount in pairs(fresh.reputation or {}) do
+        kept.reputation[faction] = (kept.reputation[faction] or 0) + amount
+    end
+    for name, factionID in pairs(fresh.factionIDs or {}) do kept.factionIDs[name] = factionID end
+    kept.clues = kept.clues or fresh.clues
+    kept.summonWindows = kept.summonWindows or fresh.summonWindows
+    kept.marksDone = kept.marksDone or fresh.marksDone
+    kept.completedAt = kept.completedAt or fresh.completedAt
+    kept.spawnKey = fresh.spawnKey or kept.spawnKey
+end
+
+-- Set on arrival from outside, until the run arrived in has its record.
+local arrived = false
+
 -- This character's record of the run it is in, matched by lockout or by
--- spawn so a reload, a relog or the first kill's new lockout keeps it.
--- With create, starts one when none matches.
+-- spawn so a reload, a relog or the first kill's new lockout keeps it. Each
+-- queue for a Raid Finder wing is a run of its own, so arriving in one
+-- matches by spawn alone.
+-- With create, starts one when none matches. A record started before the
+-- lockout was known keeps the one it replaced until the lockout says
+-- whether they are the same run.
 function History.CurrentRun(create)
     local raid = RR.currentRaid
     if not raid or not raid.journalInstanceID or RR.state.testMode then return nil end
@@ -286,22 +332,51 @@ function History.CurrentRun(create)
     local key = CharacterKey()
     store.current[key] = store.current[key] or {}
     local runs = store.current[key]
-    local record = runs[raid.journalInstanceID]
+    local wing = History.CurrentWing()
+    local slot = RunSlot(raid, wing)
+    local record = runs[slot]
     local lockoutId = RR:GetCurrentLockoutId()
     local spawnKey = InInstance() and CurrentSpawnKey() or nil
-    if record and ((lockoutId and record.lockoutId == lockoutId)
-            or (spawnKey and record.spawnKey == spawnKey)) then
+    local newQueue = wing ~= nil and arrived
+    local sameSpawn = record and spawnKey and record.spawnKey == spawnKey
+    if sameSpawn or (record and lockoutId and record.lockoutId == lockoutId and not newQueue) then
+        if sameSpawn then arrived = false end
         record.lockoutId = record.lockoutId or lockoutId
         record.spawnKey = spawnKey or record.spawnKey
+        local replaced = record.replaced
+        if replaced and record.lockoutId then
+            record.replaced = nil
+            if replaced.lockoutId == record.lockoutId then
+                FoldInto(replaced, record)
+                record = replaced
+                runs[slot] = record
+                if RR.ZoneLog then RR:ZoneLog("run record: the same lockout after all, the earlier record kept") end
+            end
+        end
         record.touched = time()
         return record
     end
     if not create or not InInstance() then return nil end
+    arrived = false
+    -- With the lockout not known yet, an earlier record under one may be this run.
+    local replaced
+    if record and not lockoutId and not newQueue then
+        replaced = record.lockoutId and record or record.replaced
+        if replaced then replaced.replaced = nil end
+    end
+    if record and RR.ZoneLog then
+        RR:ZoneLog(("run record: a new one over lockout %s (now %s, difficulty %s, %d saved rows)"):format(
+            tostring(record.lockoutId), tostring(lockoutId), tostring(RR.state.currentDifficultyID),
+            GetNumSavedInstances and GetNumSavedInstances() or -1))
+    end
     record = {
+        replaced = replaced,
         lockoutId = lockoutId,
         spawnKey = spawnKey,
         difficultyID = RR.state.currentDifficultyID,
-        startedAt = SpawnCreated(spawnKey) or time(),
+        wing = wing,
+        -- Two wings queued back to back can share one spawn in the book.
+        startedAt = not wing and SpawnCreated(spawnKey) or time(),
         touched = time(),
         kills = 0,
         gold = 0,
@@ -310,20 +385,21 @@ function History.CurrentRun(create)
         factionIDs = {},
         specialsMissing = SnapshotSpecials(raid),
     }
-    runs[raid.journalInstanceID] = record
+    runs[slot] = record
     return record
 end
 
-local function BestKey(journalID, bucket)
-    return tostring(journalID) .. ":" .. tostring(bucket)
+local function BestKey(journalID, bucket, wing)
+    return tostring(journalID) .. ":" .. tostring(bucket) .. (wing and ":" .. wing or "")
 end
 
--- The account's fastest clear of the instance at a difficulty, as
--- { seconds, name, class, mine }; nil before one is recorded.
-function History.BestTime(raid, difficultyID)
+-- The account's fastest clear of the instance at a difficulty, or of one
+-- Raid Finder wing, as { seconds, name, class, mine }; nil before one is
+-- recorded.
+function History.BestTime(raid, difficultyID, wing)
     local bucket = raid and difficultyID and RR:FoldDifficulty(raid, difficultyID)
     if not bucket then return nil end
-    local key = BestKey(raid.journalInstanceID, bucket)
+    local key = BestKey(raid.journalInstanceID, bucket, wing)
     local store = Store()
     local ownKey = CharacterKey()
     local seconds, holder
@@ -354,23 +430,40 @@ local function LockoutProgress(lockoutId)
     return nil
 end
 
+-- Dead bosses of a Raid Finder wing; nil for one with no boss list.
+local function WingProgress(raid, wing)
+    local entry = raid.lfrWings and raid.lfrWings[wing]
+    if not (entry and entry.bosses) then return nil end
+    local dead = 0
+    for _, bossIndex in ipairs(entry.bosses) do
+        if RR:IsBossKilled(bossIndex) then dead = dead + 1 end
+    end
+    return dead
+end
+
 -- Keeps the finished run's length as this character's best when it is, and
 -- marks the run when it beat the account's. A lockout holding more kills
--- than the run saw began before it and sets nothing.
+-- than the run saw began before it and sets nothing; a wing answers for its
+-- own bosses, since the wings share one.
 local function RecordBestTime(raid, record)
     if not (raid and record.startedAt and record.completedAt) then return end
-    local progress = LockoutProgress(record.lockoutId)
+    local progress
+    if record.wing then
+        progress = WingProgress(raid, record.wing)
+    else
+        progress = LockoutProgress(record.lockoutId)
+    end
     if progress and progress > (record.kills or 0) then return end
     local bucket = RR:FoldDifficulty(raid, record.difficultyID)
     if not bucket then return end
     local seconds = math.max(0, record.completedAt - record.startedAt)
-    local best = History.BestTime(raid, record.difficultyID)
+    local best = History.BestTime(raid, record.difficultyID, record.wing)
     record.newBest = (not best or seconds < best.seconds) or nil
     local store = Store()
     local characterKey = CharacterKey()
     store.bestTimes[characterKey] = store.bestTimes[characterKey] or {}
     local times = store.bestTimes[characterKey]
-    local key = BestKey(raid.journalInstanceID, bucket)
+    local key = BestKey(raid.journalInstanceID, bucket, record.wing)
     if not times[key] or seconds < times[key] then times[key] = seconds end
 end
 
@@ -388,9 +481,9 @@ end
 local function PruneRuns()
     local now = time()
     for _, runs in pairs(Store().current) do
-        for journalID, record in pairs(runs) do
+        for slot, record in pairs(runs) do
             if now - (record.touched or record.startedAt or 0) > RECORD_LIFETIME then
-                runs[journalID] = nil
+                runs[slot] = nil
             end
         end
     end
@@ -418,6 +511,10 @@ watcher:RegisterEvent("PLAYER_MONEY")
 watcher:RegisterEvent("PLAYER_LOGOUT")
 watcher:SetScript("OnEvent", function(_, event, ...)
     if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+        if event == "PLAYER_ENTERING_WORLD" then
+            local isInitialLogin, isReloadingUi = ...
+            arrived = not isInitialLogin and not isReloadingUi
+        end
         lastMoney = GetMoney()
         if not scanned then
             scanned = true

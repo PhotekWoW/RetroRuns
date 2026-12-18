@@ -338,7 +338,7 @@ RetroRuns_DungeonData[547] = {
                     mapLabel    = "Soul Transporter",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.498, 0.486 },
+                        { 0.4972, 0.4723 },
                     },
                 },
             },

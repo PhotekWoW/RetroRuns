@@ -5054,7 +5054,7 @@ local function BuildTravelText(step)
         local note = RR:ResolveSegNote(seg, "note")
         if note then
             return prefix .. UI.FillNoteGlyphs(UI.ApplySkipToken(HighlightNames(note), step))
-                .. UI.ClueBlock(seg) .. UI.SummonPieceReminder()
+                .. RR.SegCountSuffix(seg) .. UI.ClueBlock(seg) .. UI.SummonPieceReminder()
         end
         if step.travelText then
             return prefix

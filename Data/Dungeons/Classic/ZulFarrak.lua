@@ -324,7 +324,7 @@ RetroRuns_DungeonData[241] = {
                     mapLabel    = "Ring Gong",
                     mapLabelPos = "below",
                     points      = {
-                        { 0.333, 0.443 },
+                        { 0.3276, 0.4347 },
                     },
                 },
             },

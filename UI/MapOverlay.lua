@@ -976,6 +976,16 @@ local function SegIsComplete(step, seg)
     return false
 end
 
+-- Whether a seg's marker draws as done: its seg is complete, the mark at
+-- that point is finished, or the counter it stands for has landed. The
+-- minimap route reads it too.
+function RR:IsSegMarkerDone(step, seg, pointIndex)
+    if seg.completionCheck and SegIsComplete(step, seg) then return true end
+    local progress = pointIndex and self:MarkProgress(step, seg)
+    if progress and progress.finished[pointIndex] then return true end
+    return seg.markHintWidget ~= nil and self:StepWidgetGateOpen(step) or false
+end
+
 -- Place a text label adjacent to an endpoint icon. Used for opt-in map
 -- labels (seg.mapLabel / poi.mapLabel). pos selects one of 9 placements:
 -- 4 cardinal (above/below/left/right), 4 diagonal (upper-left/upper-right/
@@ -1665,15 +1675,16 @@ function overlay:DrawSegmentsForMap(mapID)
     local ringIdx    = 1
     local chevronIdx = 1
 
-    -- Marks that stand for a counter dim once the counter has landed.
-    local counterLanded = RR.StepWidgetGateOpen and RR:StepWidgetGateOpen(step)
     local stepIndex = step.step or step.priority or 0
 
-    -- Legs before the one the route is on are walked, and their lines go to
-    -- the trail. A step whose segs are alternatives by place walks none.
+    -- Legs before the one the panel shows are walked, and their lines go to
+    -- the trail; a walk back makes them live again. A step whose segs are
+    -- alternatives by place walks none.
     local walkedBefore = 1
+    local shownSeg = RR:GetProgress(stepIndex)
     if not detecting and not step.skipToLocation then
-        walkedBefore = LegStart(step.segments, RR:GetProgress(stepIndex))
+        shownSeg = RR:ShownSegIndex(step) or shownSeg
+        walkedBefore = LegStart(step.segments, shownSeg)
     end
     local live = {}
 
@@ -1692,9 +1703,9 @@ function overlay:DrawSegmentsForMap(mapID)
         if drawn and segIndex < walkedBefore and seg.kind ~= "poi" then
             drawn = false
         end
-        -- A step drawn one leg at a time shows only the leg the route is on.
+        -- A step drawn one leg at a time shows only the leg the panel shows.
         if drawn and step.drawCurrentSegOnly
-            and not SegInCurrentLeg(step.segments, RR:GetProgress(stepIndex), segIndex) then
+            and not SegInCurrentLeg(step.segments, shownSeg, segIndex) then
             drawn = false
         end
         if drawn and pts and #pts > 0 then
@@ -1712,7 +1723,7 @@ function overlay:DrawSegmentsForMap(mapID)
                     marks = { seg.navPoint or pts[#pts] }
                 end
                 if not seg.noMarker then
-                    for _, mark in ipairs(marks) do
+                    for markIndex, mark in ipairs(marks) do
                         local poiIcon = self.icons[iconIdx]
                         if not poiIcon then break end
                         PlaceAt(poiIcon, self, mark[1], mark[2])
@@ -1723,8 +1734,7 @@ function overlay:DrawSegmentsForMap(mapID)
                             or "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
                         -- A landed counter or a completed seg dims its marker,
                         -- and a dimmed marker loses its halo.
-                        local markerDone = (seg.markHintWidget and counterLanded)
-                            or (seg.completionCheck and SegIsComplete(step, seg))
+                        local markerDone = RR:IsSegMarkerDone(step, seg, markIndex)
                         if markerDone then
                             poiIcon:SetVertexColor(0.45, 0.45, 0.45, 0.7)
                         else
@@ -1865,23 +1875,29 @@ function overlay:DrawSegmentsForMap(mapID)
 
             end -- end "if seg.kind == poi else"
 
-            -- Pulsing red ring at the seg's navPoint.
+            -- Pulsing red ring at the seg's navPoint, or on every point of a
+            -- markAllPoints seg. `ringVignette` drops a point whose map icon is gone.
             if seg.highlightCircle then
-                local ring = self.rings[ringIdx]
-                if ring then
-                    local mark = seg.navPoint or pts[#pts]
-                    PlaceAt(ring, self, mark[1], mark[2])
-                    -- A done seg's ring goes gray and holds still; the rest
-                    -- breathe red (SettleBreaths, after the draw).
-                    if seg.completionCheck and SegIsComplete(step, seg) then
-                        ring.completeState = true
-                        ring:SetVertexColor(0.61, 0.61, 0.61, 1)
-                    else
-                        ring.completeState = nil
-                        ring:SetVertexColor(1.0, 0.0, 0.0, 1.0)
+                local ringMarks = seg.markAllPoints and pts or { seg.navPoint or pts[#pts] }
+                local iconPositions = seg.ringVignette
+                    and RR:VignettePositions(seg.ringVignette, mapID)
+                for _, mark in ipairs(ringMarks) do
+                    local ring = self.rings[ringIdx]
+                    if not ring then break end
+                    if RR.RingPointShown(mark, iconPositions) then
+                        PlaceAt(ring, self, mark[1], mark[2])
+                        -- A done seg's ring goes gray and holds still; the rest
+                        -- breathe red (SettleBreaths, after the draw).
+                        if seg.completionCheck and SegIsComplete(step, seg) then
+                            ring.completeState = true
+                            ring:SetVertexColor(0.61, 0.61, 0.61, 1)
+                        else
+                            ring.completeState = nil
+                            ring:SetVertexColor(1.0, 0.0, 0.0, 1.0)
+                        end
+                        ring:Show()
+                        ringIdx = ringIdx + 1
                     end
-                    ring:Show()
-                    ringIdx = ringIdx + 1
                 end
             end
         end

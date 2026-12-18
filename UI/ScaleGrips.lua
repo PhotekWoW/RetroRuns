@@ -18,7 +18,8 @@ Grips.MAX_SCALE = 2.0
 
 local GRIP_SIZE    = 16
 local GRIP_TEXTURE = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up"
-local GRIP_COLOR   = { 0.45, 0.80, 1.0 }
+local GRIP_GLOW    = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight"
+local GRIP_COLOR   = { 0.60, 0.90, 1.0 }
 
 -- Each corner's opposite, the texture coords that turn the bottom-right art
 -- toward it, and which way is inward.
@@ -102,11 +103,31 @@ function Grips.RefreshAll()
     for _, frame in ipairs(Grips.frames) do Grips.Refresh(frame) end
 end
 
+-- A window lit by its own rule is checked each frame until the rule stops
+-- holding, since the cursor can leave it without an event.
+local hoverWatch = CreateFrame("Frame")
+local watched = {}
+
+local function StepHover()
+    for frame in pairs(watched) do
+        if not (frame:IsShown() and frame._scaleGrips.options.lit()) then
+            watched[frame] = nil
+            Grips.Refresh(frame)
+        end
+    end
+    if not next(watched) then hoverWatch:SetScript("OnUpdate", nil) end
+end
+
 function Grips.Refresh(frame)
     local grips = frame and frame._scaleGrips
     if not grips then return end
     local enabled = not grips.options.enabled or grips.options.enabled()
     local always = Grips.AlwaysShown()
+    local lit = grips.options.lit ~= nil and grips.options.lit() or false
+    if lit and grips.options.watch and not watched[frame] then
+        watched[frame] = true
+        hoverWatch:SetScript("OnUpdate", StepHover)
+    end
     local drag = frame._scaleDrag
     for _, grip in ipairs(grips) do
         grip:SetShown(enabled)
@@ -116,9 +137,10 @@ function Grips.Refresh(frame)
             -- while hovered or dragged.
             grip.breath:SetShown(always)
             UI.SetBreathing(grip.breath, always, 0)
-            grip.art:SetShown(active)
+            grip.art:SetShown(active or lit)
         else
-            grip.art:SetShown(always or active)
+            grip.art:SetShown(always or active or lit)
+            grip.glow:SetShown(always or active or lit)
         end
     end
 end
@@ -253,6 +275,12 @@ local function MakeGrip(frame, cornerName, options)
         art:SetTexCoord(corner.coords[1], corner.coords[2], corner.coords[3], corner.coords[4])
         art:SetVertexColor(GRIP_COLOR[1], GRIP_COLOR[2], GRIP_COLOR[3], 1)
         grip.art = art
+        local glow = grip:CreateTexture(nil, "OVERLAY", nil, 1)
+        glow:SetAllPoints(grip)
+        glow:SetTexture(GRIP_GLOW)
+        glow:SetTexCoord(corner.coords[1], corner.coords[2], corner.coords[3], corner.coords[4])
+        glow:SetBlendMode("ADD")
+        grip.glow = glow
     end
     grip.owner = frame
     grip.corner = cornerName
@@ -274,8 +302,9 @@ local function MakeGrip(frame, cornerName, options)
 end
 
 -- options: inset (grip center from the corner, inward), size, edge (light
--- the frame's own corner art instead of drawing a grip), enabled,
--- onStep(frame, scale) after each scale change mid-drag,
+-- the frame's own corner art instead of drawing a grip), enabled, lit (every
+-- grip shows while it returns true), watch (keep checking lit once it
+-- holds), onStep(frame, scale) after each scale change mid-drag,
 -- commit(frame, scale, reanchored).
 function Grips.Attach(frame, options)
     local grips = { options = options }
@@ -331,13 +360,15 @@ local function RelayoutMainPanel(_, scale)
 end
 
 -- The main panel: its ornate corners are the handles, lit rather than
--- marked. Hidden while minimized; a release saves the panel's corner the way
--- a move does.
+-- marked, all four while the cursor is over the panel. Hidden while
+-- minimized; a release saves the panel's corner the way a move does.
 Grips.Attach(RetroRunsUI, {
     inset   = 10,
     size    = 20,
     edge    = UI.PanelBackdrop(UI.PANEL_EDGE_SIZE_FULL),
     enabled = function() return not UI.IsMinimized() end,
+    lit     = function() return RetroRunsUI:IsMouseOver() end,
+    watch   = true,
     onStep  = RelayoutMainPanel,
     commit  = function(panel, scale)
         SavePanelCorner(panel, "scale-drag")
@@ -345,3 +376,4 @@ Grips.Attach(RetroRunsUI, {
         if UI.RefreshSettingsControls then UI.RefreshSettingsControls() end
     end,
 })
+RetroRunsUI:HookScript("OnEnter", function(self) Grips.Refresh(self) end)

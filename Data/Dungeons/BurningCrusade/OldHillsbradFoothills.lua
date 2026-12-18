@@ -114,25 +114,33 @@ RetroRuns_DungeonData[251] = {
                     note            = "After zoning in, move forward and talk to ^Erozion^ to receive ^Pack of Incendiary Bombs^.",
                     minNote         = "Get bombs from Erozion",
                     mapLabel        = "Get Bombs from Erozion",
-                    mapLabelPos     = "above",
+                    mapLabelPos     = "below",
                     completionCheck = true,
                     points          = {
-                        { 0.297, 0.486 },
+                        { 0.2911, 0.4836 },
                     },
                 },
                 {
-                    -- The bombs landing in the bags open the flight.
-                    when        = { mapID = 274 },
-                    kind        = "path",
-                    note        = "Once you've picked up the bombs, talk to ^Brazen^ to be flown towards ^Durnholde Keep^.",
-                    minNote     = "Fly on Brazen",
-                    triggeredBy = { item = 25853 },
-                    points      = { },
+                    -- The bombs landing in the bags open the flight, and
+                    -- draw Brazen.
+                    when            = { mapID = 274 },
+                    kind            = "poi",
+                    poiKind         = "talk",
+                    note            = "Once you've picked up the bombs, talk to ^Brazen^ to be flown towards ^Durnholde Keep^.",
+                    minNote         = "Fly on Brazen",
+                    mapLabel        = "Fly on Brazen",
+                    mapLabelPos     = "above",
+                    triggeredBy     = { item = 25853 },
+                    drawWhenOpen    = true,
+                    completionCheck = true,
+                    points          = {
+                        { 0.2926, 0.4790 },
+                    },
                 },
                 {
-                    -- One marker per lodge, at the building's center: the
-                    -- barrel moves within it between runs. Brazen's flight
-                    -- landing is what brings this seg forward.
+                    -- One marker per lodge, at the middle of the spots its
+                    -- barrel can stand in. Brazen's flight landing is what
+                    -- brings this seg forward.
                     when            = { mapID = 274 },
                     kind            = "poi",
                     note            = "After you land, go through the archway and jump down into the internment camp. Your goal is to place a bomb inside each of the five buildings by interacting with the ^Barrel^ within.",
@@ -141,15 +149,17 @@ RetroRuns_DungeonData[251] = {
                     mapLabelPos     = "lower-right",
                     triggeredBy     = { taxi = true },
                     markAllPoints   = true,
-                    poiIcon         = "Interface\\GossipFrame\\AvailableQuestIcon",
+                    -- "Incendiary Bombs Set = 1/5"
+                    markDoneWidget  = 522,
+                    poiKind         = "quest",
                     poiSize         = 18,
                     completionCheck = true,
                     points          = {
-                        { 0.772, 0.668 },
-                        { 0.765, 0.689 },
-                        { 0.747, 0.682 },
-                        { 0.692, 0.625 },
-                        { 0.687, 0.577 },
+                        { 0.7743, 0.6546 },
+                        { 0.7630, 0.6776 },
+                        { 0.7433, 0.6822 },
+                        { 0.6896, 0.6186 },
+                        { 0.6851, 0.5909 },
                     },
                 },
                 {
@@ -180,7 +190,7 @@ RetroRuns_DungeonData[251] = {
                     poiSize         = 18,
                     completionCheck = true,
                     points          = {
-                        { 0.736, 0.572 },
+                        { 0.7439, 0.5760 },
                     },
                 },
                 {
@@ -212,7 +222,7 @@ RetroRuns_DungeonData[251] = {
                     poiSize         = 18,
                     completionCheck = true,
                     points          = {
-                        { 0.703, 0.690 },
+                        { 0.6970, 0.6845 },
                     },
                 },
                 {

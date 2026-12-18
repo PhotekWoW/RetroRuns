@@ -223,7 +223,7 @@ RetroRuns_DungeonData[236] = {
                     completionCheck = true,
                     triggeredBy = { dialog = { npc = "Undead Postman", match = "No tampering with the mail" } },
                     points      = {
-                        { 0.705, 0.249 },
+                        { 0.6992, 0.2538 },
                     },
                 },
                 {
@@ -266,7 +266,7 @@ RetroRuns_DungeonData[236] = {
                     mapLabel    = "Click Postbox (1)",
                     mapLabelPos = "below",
                     points      = {
-                        { 0.631, 0.516 },
+                        { 0.6253, 0.5197 },
                     },
                 },
                 {

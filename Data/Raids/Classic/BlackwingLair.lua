@@ -498,7 +498,7 @@ RetroRuns_Data[469] = {
                     mapLabel    = "Click Lever",
                     mapLabelPos = "below",
                     points      = {
-                        { 0.503, 0.715 },
+                        { 0.5005, 0.7088 },
                     },
                 },
             },
@@ -531,7 +531,7 @@ RetroRuns_Data[469] = {
                     mapLabel    = "Talk to Victor",
                     mapLabelPos = "below",
                     points      = {
-                        { 0.761, 0.892 },
+                        { 0.7573, 0.8861 },
                     },
                 },
             },

@@ -202,7 +202,7 @@ RetroRuns_DungeonData[69] = {
                     mapLabel    = "Click Wind Tunnel",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.368, 0.628 },
+                        { 0.3626, 0.6278 },
                     },
                 },
             },

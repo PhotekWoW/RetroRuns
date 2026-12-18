@@ -503,9 +503,20 @@ end
 -- ---- Build the three pages -----------------------------------------------
 
 local pageGeneral, pageAppearance, pageToaster, pageCustomize, pagePicker,
-    pagePickerCustomize, pageMap, pageWhatsNew, pageHelp =
+    pagePickerCustomize, pageMap, pageLocator, pageWhatsNew, pageHelp =
     NewPage(), NewPage(), NewPage(), NewPage(), NewPage(), NewPage(), NewPage(),
-    NewPage(), NewPage()
+    NewPage(), NewPage(), NewPage()
+
+-- Pages added since a player last looked. Each carries a tag on its tab, and
+-- the main panel's settings button a [!], until the page has been opened.
+local NEW_PAGES = { [pageLocator] = "locator" }
+
+local function PageIsNew(page)
+    local key = NEW_PAGES[page]
+    if not key then return false end
+    local seen = RR:GetSetting("settingsPagesSeen", nil)
+    return not (type(seen) == "table" and seen[key] == true)
+end
 
 -- General (was "Behavior")
 AddPageTitle(pageGeneral, RR.L["General"], RR.L["Startup, Boss Order & Transmog Defaults"])
@@ -943,17 +954,24 @@ do
     disclaimer:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", CONTENT_X + 16, 16)
     disclaimer:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -12, 16)
     disclaimer:SetJustifyH("LEFT")
-    disclaimer:SetText(RR.L["Other addons with custom loot toast/chat notifications may produce duplicates. Examples: LS: Toasts, AllTheThings, etc."])
+    local footerNotes = {
+        [pageToaster] = RR.L["Other addons with custom loot toast/chat notifications may produce duplicates. Examples: LS: Toasts, AllTheThings, etc."],
+        [pageLocator] = RR.L["Radar only works inside instances when solo. In a party or raid, it turns off on its own."],
+    }
 
     -- [!] rides the top line of the disclaimer, in the gutter.
     local flash = NewText(panel, 14, { 1, 1, 0 }, "[!]")
     flash:SetPoint("TOPRIGHT", disclaimer, "TOPLEFT", -4, 0)
 
-    -- Panel children, so show only on the Toaster tab.
+    -- Panel children, so they show only on a tab that has a note.
     local function UpdateDisclaimerVisibility()
-        local onToaster = pageToaster:IsShown()
-        disclaimer:SetShown(onToaster)
-        flash:SetShown(onToaster)
+        local note
+        for page, text in pairs(footerNotes) do
+            if page:IsShown() then note = text end
+        end
+        if note then disclaimer:SetText(note) end
+        disclaimer:SetShown(note ~= nil)
+        flash:SetShown(note ~= nil)
     end
     panel.RR_UpdateDisclaimerVisibility = UpdateDisclaimerVisibility
     UpdateDisclaimerVisibility()
@@ -1329,7 +1347,7 @@ end
 -- The picker opens above the settings window and goes back to its own
 -- layer when it closes.
 local pickerStrata
-local function OpenRouteColorPicker(key)
+local function OpenRouteColorPicker(key, swatch)
     if not (ColorPickerFrame and ColorPickerFrame.SetupColorPickerAndShow) then return end
     local before = RR:GetSetting(key)
     local start = RR:GetRouteColor(key)
@@ -1341,7 +1359,13 @@ local function OpenRouteColorPicker(key)
             RR:SetSetting(key, { r, g, b })
             RepaintRouteColors()
         end,
+        -- A press on this color's own swatch closes the picker and keeps the
+        -- pick; a press anywhere else, Escape or Cancel puts it back.
         cancelFunc = function()
+            if swatch:IsMouseOver() and IsMouseButtonDown() then
+                swatch.pickerClosedAt = GetTime()
+                return
+            end
             RR:SetSetting(key, before)
             RepaintRouteColors()
         end,
@@ -1374,7 +1398,15 @@ local function AddRouteColorRow(page, label, key)
     color:SetPoint("BOTTOMRIGHT", -2, 2)
     AddToValueColumn(page, swatch, rowY - 1, 0, lbl:GetStringWidth() + 12)
 
-    swatch:SetScript("OnClick", function() OpenRouteColorPicker(key) end)
+    -- The press that closed the picker does not open it again.
+    swatch:SetScript("OnMouseDown", function(self) self.pressedAt = GetTime() end)
+    swatch:SetScript("OnClick", function(self)
+        if self.pickerClosedAt and self.pickerClosedAt == self.pressedAt then
+            self.pickerClosedAt = nil
+            return
+        end
+        OpenRouteColorPicker(key, self)
+    end)
     swatch:SetScript("OnEnter", function()
         edge:SetColorTexture(COLOR_CYAN[1], COLOR_CYAN[2], COLOR_CYAN[3], 1)
     end)
@@ -1431,6 +1463,134 @@ routePreviewHost:SetScript("OnShow", function(host)
     if routePreview then routePreview:Refresh() end
 end)
 pageCursor[pageMap] = pageCursor[pageMap] - (64 + ROW_GAP)
+
+-- Radar: finding the way inside instances.
+AddPageTitle(pageLocator, RR.L["Radar"],
+    RR.L["Location Tracking Inside Instances"] .. " |cffff8c33" .. RR.L["(Experimental)"] .. "|r")
+
+local radarStatusArrow, radarStatusValue
+do
+    NewText(pageLocator, SEG_FONT_SIZE, COLOR_LABEL, RR.L["Active Status:"])
+        :SetPoint("TOPLEFT", 0, pageCursor[pageLocator])
+    radarStatusArrow = pageLocator:CreateTexture(nil, "ARTWORK")
+    radarStatusArrow:SetSize(12, 12)
+    radarStatusArrow:SetTexture(ARROW_TEX)
+    AddToValueColumn(pageLocator, radarStatusArrow, pageCursor[pageLocator] - 2, 0, 0)
+    radarStatusValue = NewText(pageLocator, STATUS_FONT_SIZE)
+    radarStatusValue:SetPoint("LEFT", radarStatusArrow, "RIGHT", 5, 0)
+    pageCursor[pageLocator] = pageCursor[pageLocator] - (CHECK_H + 4)
+end
+
+local function RadarEnabled()
+    return RR:GetSetting("radarEnabled", true) ~= false
+end
+
+-- Both features and both samples follow the Radar's own switch.
+local function RefreshRadar()
+    RR:RefreshMinimapRoute()
+    RR:RefreshRouteDial()
+    if UI.RefreshLocatorSamples then UI.RefreshLocatorSamples() end
+end
+
+AddButtonPair(pageLocator, RR.L["Radar:"], 0, RR.L["Enable"], RR.L["Disable"],
+    RadarEnabled,
+    function(value)
+        RR:SetSetting("radarEnabled", value and true or false)
+        RefreshRadar()
+    end,
+    { hintTitle = RR.L["Radar"],
+      hint = RR.L["Location tracking inside instances: guidance on the minimap, and a dial that points the way."] })
+
+local function MinimapRouteEnabled()
+    return RadarEnabled() and RR:GetSetting("minimapRoute", true) == true
+end
+
+AddToggle(pageLocator, RR.L["Minimap Route:"], SUB_INDENT,
+    function() return RR:GetSetting("minimapRoute", true) == true end,
+    function(value)
+        RR:SetSetting("minimapRoute", value)
+        RR:RefreshMinimapRoute()
+        if UI.RefreshLocatorSamples then UI.RefreshLocatorSamples() end
+    end,
+    { isOperable = RadarEnabled,
+      hintTitle = RR.L["Minimap Route"],
+      hint = RR.L["Draws the route on your minimap inside instances, so you can follow it without opening the map. Needs |cffffffffRotate Minimap|r turned |cffffffffoff|r."] })
+
+AddToggle(pageLocator, RR.L["Animated Lines:"], SUB_INDENT * 2,
+    function() return RR:GetSetting("minimapRouteComet", true) ~= false end,
+    function(value)
+        RR:SetSetting("minimapRouteComet", value)
+        if UI.RefreshLocatorSamples then UI.RefreshLocatorSamples() end
+    end,
+    { isOperable = MinimapRouteEnabled, flushChoices = true,
+      hintTitle = RR.L["Animated Lines"],
+      hint = RR.L["A pulse runs along the route's arrows in the direction of travel. When disabled, the arrows remain static."] })
+
+local function RouteDialEnabled()
+    return RadarEnabled() and RR:GetSetting("routeDial", true) == true
+end
+
+AddToggle(pageLocator, RR.L["Radar Dial:"], SUB_INDENT,
+    function() return RR:GetSetting("routeDial", true) == true end,
+    function(value)
+        RR:SetSetting("routeDial", value)
+        RR:RefreshRouteDial()
+        if UI.RefreshLocatorSamples then UI.RefreshLocatorSamples() end
+    end,
+    { isOperable = RadarEnabled,
+      hintTitle = RR.L["Radar Dial"],
+      hint = RR.L["Shows a small compass inside instances. The middle arrow is you. Line it up with the outside pointer to point the way. Drag to move it."] })
+
+AddToggle(pageLocator, RR.L["Show Distance:"], SUB_INDENT * 2,
+    function() return RR:GetSetting("routeDialDistance", true) == true end,
+    function(value)
+        RR:SetSetting("routeDialDistance", value)
+        RR:ApplyRouteDialLook()
+        if UI.RefreshLocatorSamples then UI.RefreshLocatorSamples() end
+    end,
+    { isOperable = RouteDialEnabled, flushChoices = true,
+      hintTitle = RR.L["Show Distance"],
+      hint = RR.L["Tracks remaining distance on the current stretch of the route."] })
+
+-- The samples are drawn by the dial's file, which loads after this one.
+local locatorPreview
+local function RefreshLocatorPreview()
+    if locatorPreview then locatorPreview:Refresh() end
+end
+
+-- Same range as the corner grips on the dial itself.
+AddSlider(pageLocator, RR.L["Dial Scale"],
+    UI.ScaleGrips.MIN_SCALE * 100, UI.ScaleGrips.MAX_SCALE * 100, 5,
+    function() return math.floor((RR:GetSetting("routeDialScale", 0.8) * 100) + 0.5) end,
+    function(value)
+        RR:SetSetting("routeDialScale", value / 100)
+        RR:ApplyRouteDialLook()
+        RefreshLocatorPreview()
+    end,
+    function(value) return string.format("%.2fx", value / 100) end)
+
+AddSlider(pageLocator, RR.L["Background Opacity"], 0, 100, 5,
+    function() return math.floor((RR:GetSetting("routeDialOpacity", 0.5) * 100) + 0.5) end,
+    function(value)
+        RR:SetSetting("routeDialOpacity", value / 100)
+        RR:ApplyRouteDialLook()
+        RefreshLocatorPreview()
+    end,
+    function(value) return string.format("%d%%", value) end)
+
+-- The samples' strip runs from the rail's divider to the window's right edge,
+-- so they center between the two.
+local locatorPreviewHost = CreateFrame("Frame", nil, pageLocator)
+locatorPreviewHost:SetPoint("TOPLEFT", NAV_W + 8 - CONTENT_X, pageCursor[pageLocator])
+locatorPreviewHost:SetSize(PANEL_WIDTH - NAV_W - 8, 130)
+UI.RefreshLocatorSamples = RefreshLocatorPreview
+locatorPreviewHost:SetScript("OnShow", function(host)
+    if not locatorPreview and UI.BuildLocatorPreview then
+        locatorPreview = UI.BuildLocatorPreview(host)
+    end
+    RefreshLocatorPreview()
+end)
+pageCursor[pageLocator] = pageCursor[pageLocator] - (130 + ROW_GAP)
 
 -- Picker: the same shape as the Toaster page, a read-only Status line, the
 -- Enable | Disable pair, and indented sub-preferences.
@@ -1642,6 +1802,13 @@ local RefreshSampleToastFontsRef   -- forward declaration; assigned below
 
 local function SelectTab(index)
     selectedIndex = index
+    if PageIsNew(pages[index]) then
+        local seen = RR:GetSetting("settingsPagesSeen", nil)
+        if type(seen) ~= "table" then seen = {} end
+        seen[NEW_PAGES[pages[index]]] = true
+        RR:SetSetting("settingsPagesSeen", seen)
+        UI.RefreshSettingsMarker()
+    end
     -- Re-font the sample toasts on every tab selection. This runs on every
     -- settings open (programmatic and click paths both route through here),
     -- at a time when the world is up and font application is reliable --
@@ -1681,6 +1848,11 @@ local function MakeTab(index, text, page, withStatusDot, indented, yOffset)
     label:SetPoint("LEFT", indented and 22 or 8, 0)
     tab.label = label
 
+    if NEW_PAGES[page] then
+        tab.newTag = NewText(tab, 10, COLOR_PINK, "NEW")
+        tab.newTag:SetPoint("RIGHT", withStatusDot and -22 or -8, 0)
+    end
+
     -- Selected marker: a small cyan bar on the left edge of the active tab.
     local selMark = tab:CreateTexture(nil, "ARTWORK")
     selMark:SetColorTexture(unpack(COLOR_CYAN))
@@ -1719,8 +1891,41 @@ MakeTab(4, RR.L["Customize"],   pageCustomize, false, true, 10)
 local pickerTab = MakeTab(5, RR.L["Picker"], pagePicker, true, false, 10)
 MakeTab(6, RR.L["Customize"],   pagePickerCustomize, false, true, 20)
 MakeTab(7, RR.L["Map"],         pageMap,       false, false, 20)
-MakeTab(8, RR.L["What's New"],  pageWhatsNew,  false, false, 20)
-MakeTab(9, RR.L["Help"],        pageHelp,      false, false, 20)
+local radarTab = MakeTab(8, RR.L["Radar"], pageLocator, true, false, 20)
+MakeTab(9, RR.L["What's New"],  pageWhatsNew,  false, false, 20)
+MakeTab(10, RR.L["Help"],       pageHelp,      false, false, 20)
+
+-- Shows the tag on each unopened new page's tab, and a breathing [!] on the
+-- main panel's settings button while any is left.
+local settingsAlert
+function UI.RefreshSettingsMarker()
+    local anyNew = false
+    for index, tab in ipairs(tabs) do
+        if tab.newTag then
+            local isNew = PageIsNew(pages[index])
+            tab.newTag:SetShown(isNew)
+            anyNew = anyNew or isNew
+        end
+    end
+    local button = RetroRunsUI and RetroRunsUI.settingsBtn
+    if not button then return end
+    if not settingsAlert then
+        -- On a frame of its own, so it draws over the button's icon.
+        local holder = CreateFrame("Frame", nil, button)
+        holder:SetAllPoints(button)
+        holder:SetFrameLevel(button:GetFrameLevel() + 2)
+        settingsAlert = NewText(holder, 12, { 1, 1, 0 }, "[!]")
+        settingsAlert:SetPoint("CENTER", button, "TOPRIGHT", -3, -3)
+    end
+    settingsAlert:SetShown(anyNew)
+    UI.SetBreathing(settingsAlert, anyNew, 0.7)
+end
+UI.RefreshSettingsMarker()
+
+-- The saved settings arrive after this file has run.
+local markerEvents = CreateFrame("Frame")
+markerEvents:RegisterEvent("PLAYER_LOGIN")
+markerEvents:SetScript("OnEvent", function() UI.RefreshSettingsMarker() end)
 
 -- ---- Footer: reset + feedback icons --------------------------------------
 -- The Toaster and Picker on/off switches are not here: no reset turns a
@@ -1735,6 +1940,8 @@ local RESET_DEFAULTS = {
     toasterDuration = 5.0, toasterStayUntilClick = false,
     toasterHideBossBanner = true, toasterSound = true,
     mapPois = true, showCollectedRares = true, enhancedBossIcons = true, routeComet = true,
+    minimapRoute = true, minimapRouteComet = true, routeDial = true, routeDialAnchor = nil,
+    routeDialScale = 0.8, routeDialOpacity = 0.5, routeDialDistance = true,
     pickerShowLockouts = true, pickerShowMissing = true, pickerSound = true,
     pickerScale = 1.0, pickerLocked = true, pickerAnchor = nil,
 }
@@ -1751,6 +1958,8 @@ local PAGE_RESET_KEYS = {
                          "toasterLocked", "toasterAnchor" },
     [pageMap]        = { "mapPois", "showCollectedRares", "enhancedBossIcons",
                          "routeLineColor", "routeArrowColor", "routeComet" },
+    [pageLocator]    = { "minimapRoute", "minimapRouteComet", "routeDial", "routeDialAnchor", "routeDialScale",
+                         "routeDialOpacity", "routeDialDistance" },
     [pagePicker]     = { "pickerShowLockouts", "pickerShowMissing", "pickerSound" },
     [pagePickerCustomize] = { "pickerScale", "pickerLocked", "pickerAnchor" },
 }
@@ -1803,6 +2012,21 @@ RefreshToasterControls = function()
         pickerTab.statusDot:SetVertexColor(unpack(pickerColor))
     end
 
+    -- Radar: on, off by hand, or on with the game not answering it.
+    local radarState = RR.RadarStatus and RR:RadarStatus() or "on"
+    local radarColor = (radarState == "on" and COLOR_GREEN)
+        or (radarState == "off" and COLOR_RED) or COLOR_AMBER
+    if radarStatusValue then
+        radarStatusArrow:SetRotation(radarState == "on" and math.pi or 0)
+        radarStatusArrow:SetVertexColor(unpack(radarColor))
+        radarStatusValue:SetText((radarState == "on" and RR.L["ACTIVE"])
+            or (radarState == "off" and RR.L["MANUALLY DISABLED"]) or RR.L["ACTIVE but Unavailable"])
+        radarStatusValue:SetTextColor(unpack(radarColor))
+    end
+    if radarTab and radarTab.statusDot then
+        radarTab.statusDot:SetVertexColor(unpack(radarColor))
+    end
+
     for _, row in ipairs(pairRows) do row.Refresh() end
 end
 
@@ -1830,6 +2054,12 @@ local function ResetKeys(keys)
     end
     if reset.tmogDefaultClassFilter and UI.RefreshTmogWindowIfShown then
         UI.RefreshTmogWindowIfShown()
+    end
+    if reset.minimapRoute then RR:RefreshMinimapRoute() end
+    if reset.routeDial then
+        RR:ApplyRouteDialLook()
+        RR:RefreshRouteDial()
+        if UI.RefreshLocatorSamples then UI.RefreshLocatorSamples() end
     end
     if reset.toasterScale then
         if RR._toasterMock then RR._toasterMock:SetToastScale(RESET_DEFAULTS.toasterScale) end
@@ -2012,5 +2242,5 @@ end
 -- footer "What's New?" link (replaces the old standalone popup window).
 function UI.OpenSettingsToWhatsNew()
     UI.OpenSettings()
-    SelectTab(8)
+    SelectTab(9)
 end

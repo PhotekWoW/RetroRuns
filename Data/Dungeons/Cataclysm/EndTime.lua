@@ -216,7 +216,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.794, 0.464 },
+                        { 0.7975, 0.4554 },
                     },
                 },
                 {
@@ -227,7 +227,7 @@ RetroRuns_DungeonData[184] = {
                     mapLabel = "Teleporter",
                     mapLabelPos = "above",
                     points   = {
-                        { 0.396, 0.403 },
+                        { 0.4018, 0.3988 },
                     },
                 },
                 {
@@ -237,7 +237,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.657, 0.794 },
+                        { 0.6600, 0.8016 },
                     },
                 },
                 {
@@ -247,7 +247,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.512, 0.787 },
+                        { 0.5163, 0.7765 },
                     },
                 },
                 {
@@ -260,7 +260,7 @@ RetroRuns_DungeonData[184] = {
                     poiSize  = 26,
                     hintBoss = 1,
                     points   = {
-                        { 0.231, 0.132 },
+                        { 0.2361, 0.1443 },
                     },
                 },
             },
@@ -281,7 +281,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.794, 0.464 },
+                        { 0.7975, 0.4554 },
                     },
                 },
                 {
@@ -292,7 +292,7 @@ RetroRuns_DungeonData[184] = {
                     mapLabel = "Teleporter",
                     mapLabelPos = "above",
                     points   = {
-                        { 0.396, 0.403 },
+                        { 0.4018, 0.3988 },
                     },
                 },
                 {
@@ -302,7 +302,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.657, 0.794 },
+                        { 0.6600, 0.8016 },
                     },
                 },
                 {
@@ -312,7 +312,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.301, 0.163 },
+                        { 0.2957, 0.1597 },
                     },
                 },
                 {
@@ -333,7 +333,7 @@ RetroRuns_DungeonData[184] = {
                     poiSize     = 26,
                     hintBoss    = 2,
                     points      = {
-                        { 0.529, 0.748 },
+                        { 0.5294, 0.7521 },
                     },
                 },
             },
@@ -354,7 +354,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.794, 0.464 },
+                        { 0.7975, 0.4554 },
                     },
                 },
                 {
@@ -364,7 +364,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.657, 0.794 },
+                        { 0.6600, 0.8016 },
                     },
                 },
                 {
@@ -374,7 +374,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.512, 0.787 },
+                        { 0.5163, 0.7765 },
                     },
                 },
                 {
@@ -384,7 +384,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.301, 0.163 },
+                        { 0.2957, 0.1597 },
                     },
                 },
                 {
@@ -398,7 +398,7 @@ RetroRuns_DungeonData[184] = {
                     poiSize  = 26,
                     hintBoss = 3,
                     points   = {
-                        { 0.419, 0.389 },
+                        { 0.4098, 0.3879 },
                     },
                 },
             },
@@ -419,7 +419,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.794, 0.464 },
+                        { 0.7975, 0.4554 },
                     },
                 },
                 {
@@ -430,7 +430,7 @@ RetroRuns_DungeonData[184] = {
                     mapLabel = "Teleporter",
                     mapLabelPos = "above",
                     points   = {
-                        { 0.396, 0.403 },
+                        { 0.4018, 0.3988 },
                     },
                 },
                 {
@@ -440,7 +440,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.512, 0.787 },
+                        { 0.5163, 0.7765 },
                     },
                 },
                 {
@@ -450,7 +450,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.301, 0.163 },
+                        { 0.2957, 0.1597 },
                     },
                 },
                 {
@@ -471,7 +471,7 @@ RetroRuns_DungeonData[184] = {
                     poiSize     = 26,
                     hintBoss    = 4,
                     points      = {
-                        { 0.662, 0.844 },
+                        { 0.6696, 0.8507 },
                     },
                 },
             },
@@ -494,7 +494,7 @@ RetroRuns_DungeonData[184] = {
                     mapLabel = "Teleporter",
                     mapLabelPos = "above",
                     points   = {
-                        { 0.396, 0.403 },
+                        { 0.4018, 0.3988 },
                     },
                 },
                 {
@@ -504,7 +504,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.657, 0.794 },
+                        { 0.6600, 0.8016 },
                     },
                 },
                 {
@@ -514,7 +514,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.512, 0.787 },
+                        { 0.5163, 0.7765 },
                     },
                 },
                 {
@@ -524,7 +524,7 @@ RetroRuns_DungeonData[184] = {
                     minNote  = "Use teleporter",
                     mapLabel = "Teleporter",
                     points   = {
-                        { 0.301, 0.163 },
+                        { 0.2957, 0.1597 },
                     },
                 },
                 {

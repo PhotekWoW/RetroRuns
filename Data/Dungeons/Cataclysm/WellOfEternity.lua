@@ -139,7 +139,7 @@ RetroRuns_DungeonData[185] = {
                     highlightCircle = true,
                     completionCheck = true,
                     points          = {
-                        { 0.184, 0.377 },
+                        { 0.1867, 0.3813 },
                     },
                 },
                 {

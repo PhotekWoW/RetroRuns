@@ -419,8 +419,6 @@ RetroRuns_DungeonData[556] = {
                 {
                     when        = { mapID = 620 },
                     kind        = "poi",
-                    note        = "After killing ^Archmage Sol^, follow the NPC west to the portal. On the other side of the portal, you will encounter the final boss, ^Yalnu^.",
-                    minNote     = "West portal to Yalnu",
                     mapLabel    = "Enter Portal",
                     mapLabelPos = "above",
                     points      = {

@@ -275,7 +275,7 @@ RetroRuns_Data[548] = {
                     mapLabel    = "Click Console",
                     mapLabelPos = "below",
                     points      = {
-                        { 0.511, 0.580 },
+                        { 0.5043, 0.5736 },
                     },
                 },
             },
@@ -479,7 +479,7 @@ RetroRuns_Data[548] = {
                     mapLabel    = "Click Console",
                     mapLabelPos = "below",
                     points      = {
-                        { 0.511, 0.580 },
+                        { 0.5043, 0.5736 },
                     },
                 },
             },

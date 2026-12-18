@@ -164,6 +164,7 @@ RetroRuns_DungeonData[945] = {
                     poiSize        = 18,
                     markHint       = "Void Rifts Closed %d/%d",
                     markHintWidget = 7577,
+                    markDoneWidget = 7577,
                     markHintTotal  = 4,
                     points         = {
                         { 0.323, 0.387 },

@@ -343,7 +343,7 @@ RetroRuns_DungeonData[860] = {
                     mapLabel    = "Talk to Barnes",
                     mapLabelPos = "right",
                     points      = {
-                        { 0.218, 0.344 },
+                        { 0.2161, 0.3528 },
                     },
                 },
             },

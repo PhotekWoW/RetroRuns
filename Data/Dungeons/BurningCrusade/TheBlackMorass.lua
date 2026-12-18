@@ -104,7 +104,7 @@ RetroRuns_DungeonData[255] = {
                     poiSize         = 18,
                     completionCheck = true,
                     points          = {
-                        { 0.487, 0.733 },
+                        { 0.4877, 0.7246 },
                     },
                 },
                 {

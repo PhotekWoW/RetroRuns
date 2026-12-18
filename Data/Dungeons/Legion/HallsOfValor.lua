@@ -244,7 +244,7 @@ RetroRuns_DungeonData[721] = {
                     mapLabel    = "Fenryr",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.366, 0.360 },
+                        { 0.3616, 0.3689 },
                     },
                 },
             },

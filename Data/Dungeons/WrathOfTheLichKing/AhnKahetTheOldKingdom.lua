@@ -220,7 +220,7 @@ RetroRuns_DungeonData[271] = {
                     triggeredBy     = { dialog = { npc = "Prince Taldaram", match = "The hum of magic energy in the air diminishes" } },
                     drawWhenOpen    = true,
                     points          = {
-                        { 0.500, 0.302 },
+                        { 0.4995, 0.2976 },
                     },
                 },
                 {

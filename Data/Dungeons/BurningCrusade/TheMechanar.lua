@@ -125,7 +125,7 @@ RetroRuns_DungeonData[258] = {
                     completionCheck = true,
                     triggeredBy = { scenario = 24878 },
                     points      = {
-                        { 0.461, 0.592 },
+                        { 0.4647, 0.5866 },
                     },
                 },
                 {

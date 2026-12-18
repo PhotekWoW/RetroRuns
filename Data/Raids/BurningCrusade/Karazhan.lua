@@ -535,7 +535,7 @@ RetroRuns_Data[532] = {
                     mapLabel    = "Talk to Barnes",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.219, 0.272 },
+                        { 0.2135, 0.2706 },
                     },
                 },
             },
@@ -614,7 +614,7 @@ RetroRuns_Data[532] = {
                     mapLabel    = "Click Urn",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.427, 0.826 },
+                        { 0.4303, 0.8357 },
                     },
                 },
             },

@@ -585,7 +585,7 @@ RetroRuns_Data[720] = {
                     note            = "After killing ^Baleroc^, interact with the ^Magma Orb^ behind him to open the bridge. Cross the bridge and kill the trash to engage ^Majordomo Staghelm^.",
                     minNote         = "Orb then bridge to Majordomo",
                     points          = {
-                        { 0.509, 0.249 },
+                        { 0.5025, 0.2578 },
                     },
                 },
             },

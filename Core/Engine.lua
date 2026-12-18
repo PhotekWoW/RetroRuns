@@ -449,6 +449,10 @@ function RR:IsSegGateOpen(stepIndex, seg, segIndex, segments)
     if stepIndex and segIndex and self:HasTriggerFired(stepIndex, segIndex) then
         return true
     end
+    if seg.triggeredBy.vignette and self:IsVignetteCountAt(seg.triggeredBy.vignette,
+            seg.when and seg.when.mapID, seg.triggeredBy.remaining) then
+        return true
+    end
     if seg.triggeredBy.aura then
         return (self:HasAuraBeenSeen(seg.triggeredBy.aura)
             or self:PlayerHasAura(seg.triggeredBy.aura))
@@ -538,6 +542,32 @@ function RR:ActiveStepHasWidgetGate()
     local step = self.state and self.state.activeStep
     for _, seg in ipairs(step and step.segments or {}) do
         if seg.triggeredBy and seg.triggeredBy.widget then return true end
+    end
+    return false
+end
+
+-- A map-icon gate seen at its count is put on record at once, so the next
+-- icon leaving the map does not close it again.
+function RR:RecordOpenVignetteGates()
+    local step = self.state and self.state.activeStep
+    if not step or not step.segments then return end
+    local stepIndex = step.step or step.priority or 0
+    for segIndex, seg in ipairs(step.segments) do
+        local gate = seg.triggeredBy
+        if gate and gate.vignette
+            and not self:HasTriggerFired(stepIndex, segIndex)
+            and self:IsVignetteCountAt(gate.vignette, seg.when and seg.when.mapID, gate.remaining) then
+            self:RecordTriggerFired(stepIndex, segIndex)
+        end
+    end
+end
+
+-- True when any segment of the active step counts map icons, so the
+-- vignette listener only does work where it can matter.
+function RR:ActiveStepHasVignetteGate()
+    local step = self.state and self.state.activeStep
+    for _, seg in ipairs(step and step.segments or {}) do
+        if seg.triggeredBy and seg.triggeredBy.vignette then return true end
     end
     return false
 end
@@ -2010,6 +2040,16 @@ local function TriggerMatches(seg, event, eventData)
         return RR:GetClueCount() >= seg.triggeredBy.clues
     end
 
+    -- triggeredBy.vignette counts a map icon left on the seg's map; a dialog
+    -- line on the same seg is a second way in.
+    if seg.triggeredBy.vignette then
+        if RR:IsVignetteCountAt(seg.triggeredBy.vignette, SegMapID(seg),
+                seg.triggeredBy.remaining) then
+            return true
+        end
+        if not seg.triggeredBy.dialog then return false end
+    end
+
     if seg.triggeredBy.dialog then
         if event ~= "npc-dialog" then return false end
         if not eventData then return false end
@@ -2178,6 +2218,15 @@ local function ComputeAdvancedProgress(segments, progress, state, event, eventDa
                     then
                         gatePasses = true
                     end
+                elseif event == "vignette" then
+                    -- A map icon leaves where the player stands.
+                    local nextSeg = segments[progress + 1]
+                    if nextSeg and nextSeg.triggeredBy
+                        and nextSeg.triggeredBy.vignette
+                        and TriggerMatches(nextSeg, event, eventData)
+                    then
+                        gatePasses = true
+                    end
                 end
                 -- A landed counter releases on any event: the last kill
                 -- happens wherever the player already stands, and the
@@ -2249,7 +2298,8 @@ local function ComputeAdvancedProgress(segments, progress, state, event, eventDa
         end
         if not gateOpen then break end
 
-        if seg.note and advancedPastNoted then break end
+        -- One noted seg per event, unless this event is the seg's own cue.
+        if seg.note and advancedPastNoted and not heardNow then break end
 
         progress = segIndex
         if seg.note then advancedPastNoted = true end
@@ -2366,6 +2416,12 @@ local function ComputeCurrentSeg(segments, progress, state, stepIndex)
         and RR:HasTriggerFired(stepIndex, progress) then
         return atProgress, progress
     end
+    -- A seg opened by boarding is shown for as long as the ride lasts.
+    if atProgress and atProgress.note and atProgress.triggeredBy
+        and atProgress.triggeredBy.vehicle
+        and UnitInVehicle and UnitInVehicle("player") then
+        return atProgress, progress
+    end
 
     for i = progress, 1, -1 do
         local seg = segments[i]
@@ -2423,6 +2479,67 @@ function RR:PickNoteSeg(step, playerMapID)
     return seg
 end
 
+-- Index of the seg the panel shows where the player stands: below progress
+-- after a walk back onto an earlier leg.
+function RR:ShownSegIndex(step)
+    if not step or not step.segments then return nil end
+    local stepIndex = step.step or step.priority or 0
+    local progress = self:GetProgress(stepIndex)
+    local mapID = (C_Map and C_Map.GetBestMapForUnit
+        and C_Map.GetBestMapForUnit("player")) or nil
+    local subZone = (GetSubZoneText and GetSubZoneText()) or ""
+    local _, segIndex = ComputeCurrentSeg(step.segments, progress,
+        { mapID = mapID, subZone = subZone }, stepIndex)
+    return segIndex or progress
+end
+
+-- First and last seg of the leg the panel shows: its noted seg and the
+-- noteless ones after it.
+function RR:ShownLeg(step)
+    if not step or not step.segments then return nil end
+    local segments = step.segments
+    local legStart = self:ShownSegIndex(step)
+    while legStart > 1 and segments[legStart] and not segments[legStart].note do
+        legStart = legStart - 1
+    end
+    local legEnd = legStart
+    while segments[legEnd + 1] and not segments[legEnd + 1].note do
+        legEnd = legEnd + 1
+    end
+    return legStart, legEnd
+end
+
+-- The segs the player is past: before the leg the panel shows, and either
+-- outside their own area or behind a gate that has fired. A marker the map
+-- shows checked off is past as well, unless the panel is back on its leg.
+function RR:SegsBehind(step)
+    local behind = {}
+    if not step or not step.segments or step.skipToLocation then return behind end
+    local stepIndex = step.step or step.priority or 0
+    local progress = self:GetProgress(stepIndex)
+    local legStart, legEnd = self:ShownLeg(step)
+    for segIndex, seg in ipairs(step.segments) do
+        if seg.completionCheck and segIndex < progress
+            and (segIndex < legStart or segIndex > legEnd) then
+            behind[segIndex] = true
+        end
+    end
+    local mapID = (C_Map and C_Map.GetBestMapForUnit
+        and C_Map.GetBestMapForUnit("player")) or nil
+    local subZone = (GetSubZoneText and GetSubZoneText()) or ""
+    local gateFired = false
+    for segIndex = legStart - 1, 1, -1 do
+        local nextSeg = step.segments[segIndex + 1]
+        if nextSeg.triggeredBy and self:HasTriggerFired(stepIndex, segIndex + 1) then
+            gateFired = true
+        end
+        if gateFired or not WhenMatches(step.segments[segIndex], mapID, subZone) then
+            behind[segIndex] = true
+        end
+    end
+    return behind
+end
+
 -- Which authored string a segment shows, before localization.
 --
 -- A step that follows an optional boss is read from two different places: the
@@ -2471,6 +2588,72 @@ function RR:ResolveSegPoints(seg)
     return variant
 end
 
+-- This run's progress on a segment whose marks finish one at a time: the
+-- counter as last read, and the finished marks by point index.
+function RR:MarkProgress(step, seg)
+    if not seg.markDoneWidget then return nil end
+    local run = self.RunHistory and self.RunHistory.CurrentRun(false)
+    if not run then return nil end
+    for segIndex, candidate in ipairs(step.segments) do
+        if candidate == seg then
+            local key = (step.step or step.priority or 0) .. ":" .. segIndex
+            run.marksDone = run.marksDone or {}
+            run.marksDone[key] = run.marksDone[key] or { finished = {} }
+            return run.marksDone[key]
+        end
+    end
+    return nil
+end
+
+-- " (1/2)" in brand blue after a segment's note and minNote, from its
+-- `progressCount`.
+function RR.SegCountSuffix(seg)
+    local count = seg and seg.progressCount
+    if not count or not count.done or not count.total then return "" end
+    return (" |cff4dccff(%d/%d)|r"):format(count.done, count.total)
+end
+
+-- Where the game's map icons of one vignette kind sit on a map, or nil when
+-- it reports none there.
+function RR:VignettePositions(vignetteID, mapID)
+    if not (vignetteID and mapID and C_VignetteInfo and C_VignetteInfo.GetVignettes) then
+        return nil
+    end
+    local positions
+    for _, vignetteGUID in ipairs(C_VignetteInfo.GetVignettes() or {}) do
+        local info = C_VignetteInfo.GetVignetteInfo(vignetteGUID)
+        local id = info and info.vignetteID
+        if id and not (issecretvalue and issecretvalue(id)) and id == vignetteID then
+            local position = C_VignetteInfo.GetVignettePosition(vignetteGUID, mapID)
+            local x, y = position and position.x, position and position.y
+            if x and y and not (issecretvalue and (issecretvalue(x) or issecretvalue(y))) then
+                positions = positions or {}
+                positions[#positions + 1] = { x, y }
+            end
+        end
+    end
+    return positions
+end
+
+-- triggeredBy.vignette: true while the map reports exactly `remaining` of
+-- that icon. A map reporting none never counts, so hidden icons hold it shut.
+function RR:IsVignetteCountAt(vignetteID, mapID, remaining)
+    local positions = self:VignettePositions(vignetteID, mapID)
+    return positions ~= nil and #positions == (remaining or 1)
+end
+
+-- A ring point tied to map icons: shown unless icons are reported and none
+-- sits within `radius` of it.
+function RR.RingPointShown(point, iconPositions, radius)
+    if not iconPositions then return true end
+    radius = radius or 0.03
+    for _, icon in ipairs(iconPositions) do
+        local dx, dy = icon[1] - point[1], icon[2] - point[2]
+        if dx * dx + dy * dy <= radius * radius then return true end
+    end
+    return false
+end
+
 -- The minimized bar's short instruction, from the same seg derivation the
 -- travel pane uses. Nil keeps the full wordmark.
 function RR:GetActiveMinNote()
@@ -2483,7 +2666,7 @@ function RR:GetActiveMinNote()
     if minNote and minNote ~= "" then
         -- Resolved through the locale table at the source so every consumer
         -- (bar body, layout measuring) sees the same translated text.
-        return RR.L[minNote]
+        return RR.L[minNote] .. RR.SegCountSuffix(seg)
     end
     return nil
 end
@@ -2888,10 +3071,11 @@ function RR:BuildEngineProbeLines(opts)
                 tostring(summaryRecord.factionIDs and summaryRecord.factionIDs[faction]))
         end
         table.sort(gains)
-        add(("started: %s  completed: %s  kills: %d  lockout: %s  spawn: %s")
+        add(("started: %s  completed: %s  kills: %d  lockout: %s  wing: %s  spawn: %s")
             :format(summaryRecord.startedAt and date("%H:%M:%S", summaryRecord.startedAt) or "none",
                     summaryRecord.completedAt and date("%H:%M:%S", summaryRecord.completedAt) or "none",
                     summaryRecord.kills or 0, tostring(summaryRecord.lockoutId),
+                    tostring(summaryRecord.wing or "none"),
                     tostring(summaryRecord.spawnKey)))
         add(("appearances: %d  specials missing at start: %d  reputation: %s")
             :format(sourceCount, specialCount, #gains > 0 and table.concat(gains, ", ") or "(none)"))

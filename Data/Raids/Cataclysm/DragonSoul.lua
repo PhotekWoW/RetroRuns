@@ -445,7 +445,7 @@ RetroRuns_Data[967] = {
                     mapLabel = "Click Valeera",
                     mapLabelPos = "above",
                     points   = {
-                        { 0.484, 0.582 },
+                        { 0.4915, 0.5899 },
                     },
                 },
                 {
@@ -488,7 +488,7 @@ RetroRuns_Data[967] = {
                     mapLabel = "Click Eiendormi",
                     mapLabelPos = "above",
                     points   = {
-                        { 0.520, 0.588 },
+                        { 0.5127, 0.5928 },
                     },
                 },
                 {
@@ -519,18 +519,32 @@ RetroRuns_Data[967] = {
                     minNote     = "Portal to Wyrmrest",
                     mapLabel    = "Return Portal",
                     points      = {
-                        { 0.585, 0.915 },
+                        { 0.5774, 0.8904 },
                     },
                 },
                 {
-                    when        = { mapID = 409, subZone = "Wyrmrest Temple" },
-                    kind        = "poi",
-                    note        = "After returning to ^Wyrmrest Temple^, click ^Nethestrasz^, the dragon in front of you. Once you reach the top, wait on a lengthy dialog and click the portal to ^Travel to the Eye of Eternity^.",
-                    minNote     = "Nethestrasz then Portal",
-                    mapLabel    = "Click Nethestrasz",
-                    mapLabelPos = "above",
-                    points      = {
-                        { 0.502, 0.560 },
+                    when            = { mapID = 409, subZone = "Wyrmrest Temple" },
+                    kind            = "poi",
+                    note            = "After returning to ^Wyrmrest Temple^, click ^Nethestrasz^, the dragon in front of you.",
+                    minNote         = "Nethestrasz in Front",
+                    mapLabel        = "Click Nethestrasz",
+                    mapLabelPos     = "above",
+                    completionCheck = true,
+                    points          = {
+                        { 0.5027, 0.5764 },
+                    },
+                },
+                {
+                    -- Nethestrasz is a vehicle: this opens, and draws, on boarding.
+                    when         = { mapID = 409, subZone = "Wyrmrest Summit" },
+                    kind         = "poi",
+                    note         = "Once you reach the top, wait on a lengthy dialog and click the portal to ^Travel to the Eye of Eternity^.",
+                    minNote      = "Wait for dialog, click Portal",
+                    mapLabel     = "Click Portal",
+                    triggeredBy  = { vehicle = true },
+                    drawWhenOpen = true,
+                    points       = {
+                        { 0.5069, 0.6061 },
                     },
                 },
                 {
@@ -566,21 +580,29 @@ RetroRuns_Data[967] = {
                     },
                 },
                 {
-                    when     = { mapID = 409, subZone = "Wyrmrest Summit" },
-                    kind     = "poi",
-                    note     = "After arriving back on the ^Wyrmrest Summit^, talk to ^Kalecgos^ to advance.",
-                    minNote  = "Talk to Kalecgos",
-                    mapLabel = "Kalecgos",
-                    points   = {
-                        { 0.514, 0.595 },
+                    when            = { mapID = 409, subZone = "Wyrmrest Summit" },
+                    kind            = "poi",
+                    note            = "After arriving back on the ^Wyrmrest Summit^, talk to ^Kalecgos^ to advance.",
+                    minNote         = "Talk to Kalecgos",
+                    mapLabel        = "Kalecgos",
+                    completionCheck = true,
+                    points          = {
+                        { 0.5041, 0.5948 },
                     },
                 },
                 {
-                    when        = { mapID = 409, subZone = "Wyrmrest Summit" },
-                    kind        = "poi",
-                    note        = "Talk to ^Thrall^ to begin the fight with ^Ultraxion^.",
-                    minNote     = "Talk to Thrall",
-                    points      = {},
+                    -- Opens, and draws, on the answer to Kalecgos's talk.
+                    when         = { mapID = 409, subZone = "Wyrmrest Summit" },
+                    kind         = "poi",
+                    note         = "After the dialog, talk to ^Thrall^ to begin the fight with ^Ultraxion^. Kill the drakes to begin.",
+                    minNote      = "Talk to Thrall",
+                    mapLabel     = "Thrall",
+                    mapLabelPos  = "above",
+                    triggeredBy  = { dialog = { npc = "Ysera the Awakened", match = "Praise the Titans, they have returned" } },
+                    drawWhenOpen = true,
+                    points       = {
+                        { 0.5002, 0.5953 },
+                    },
                 },
             },
         },
@@ -601,7 +623,7 @@ RetroRuns_Data[967] = {
                     mapLabel    = "Sky Captain Swayze",
                     mapLabelPos = "above",
                     points      = {
-                        { 0.478, 0.542 },
+                        { 0.4893, 0.5479 },
                     },
                 },
                 {
@@ -703,7 +725,7 @@ RetroRuns_Data[967] = {
                             mapLabel    = "Click Valeera",
                             mapLabelPos = "above",
                             points      = {
-                                { 0.484, 0.582 },
+                                { 0.4915, 0.5899 },
                             },
                         },
                         {
@@ -746,7 +768,7 @@ RetroRuns_Data[967] = {
                             mapLabel = "Click Eiendormi",
                             mapLabelPos = "above",
                             points   = {
-                                { 0.520, 0.588 },
+                                { 0.5127, 0.5928 },
                             },
                         },
                         {
@@ -777,18 +799,32 @@ RetroRuns_Data[967] = {
                             minNote     = "Portal to Wyrmrest",
                             mapLabel    = "Return Portal",
                             points      = {
-                                { 0.585, 0.915 },
+                                { 0.5774, 0.8904 },
                             },
                         },
                         {
-                            when        = { mapID = 409, subZone = "Wyrmrest Temple" },
-                            kind        = "poi",
-                            note        = "After returning to ^Wyrmrest Temple^, click ^Nethestrasz^, the dragon in front of you. Once you reach the top, click the portal to ^Travel to the Eye of Eternity^.",
-                            minNote     = "Nethestrasz then Portal",
-                            mapLabel    = "Click Nethestrasz",
-                            mapLabelPos = "above",
-                            points      = {
-                                { 0.502, 0.560 },
+                            when            = { mapID = 409, subZone = "Wyrmrest Temple" },
+                            kind            = "poi",
+                            note            = "After returning to ^Wyrmrest Temple^, click ^Nethestrasz^, the dragon in front of you.",
+                            minNote         = "Nethestrasz in Front",
+                            mapLabel        = "Click Nethestrasz",
+                            mapLabelPos     = "above",
+                            completionCheck = true,
+                            points          = {
+                                { 0.5027, 0.5764 },
+                            },
+                        },
+                        {
+                            -- Nethestrasz is a vehicle: this opens, and draws, on boarding.
+                            when         = { mapID = 409, subZone = "Wyrmrest Summit" },
+                            kind         = "poi",
+                            note         = "Once you reach the top, wait on a lengthy dialog and click the portal to ^Travel to the Eye of Eternity^.",
+                            minNote      = "Wait for dialog, click Portal",
+                            mapLabel     = "Click Portal",
+                            triggeredBy  = { vehicle = true },
+                            drawWhenOpen = true,
+                            points       = {
+                                { 0.5069, 0.6061 },
                             },
                         },
                         {
@@ -823,32 +859,46 @@ RetroRuns_Data[967] = {
                     requires  = { },
                     segments  = {
                         {
-                            when        = { mapID = 409, subZone = "Path of the Titans" },
-                            kind        = "poi",
-                            note        = "After zoning in, click the portal to ^Wyrmrest Summit^ right in front of you.",
-                            minNote     = "Portal to Summit",
-                            mapLabel    = "Click Portal",
-                            mapLabelPos = "above",
-                            points      = {
-                                { 0.510, 0.810 },
+                            when            = { mapID = 409, subZone = "Path of the Titans" },
+                            kind            = "poi",
+                            note            = "After zoning in, click the portal to ^Wyrmrest Summit^ right in front of you.",
+                            minNote         = "Portal to Summit",
+                            mapLabel        = "Click Portal",
+                            mapLabelPos     = "above",
+                            completionCheck = true,
+                            points          = {
+                                { 0.5078, 0.8229 },
                             },
                         },
                         {
-                            when     = { mapID = 409, subZone = "Wyrmrest Summit" },
-                            kind     = "poi",
-                            note     = "After arriving on ^Wyrmrest Summit^, talk to ^Kalecgos^ to advance.",
-                            minNote  = "Talk to Kalecgos",
-                            mapLabel = "Kalecgos",
-                            points   = {
-                                { 0.514, 0.595 },
+                            when            = { mapID = 409, subZone = "Wyrmrest Summit" },
+                            kind            = "poi",
+                            note            = "After arriving on ^Wyrmrest Summit^, talk to ^Kalecgos^ to advance.",
+                            minNote         = "Talk to Kalecgos",
+                            mapLabel        = "Kalecgos",
+                            completionCheck = true,
+                            points          = {
+                                { 0.5041, 0.5948 },
                             },
                         },
                         {
-                            when        = { mapID = 409, subZone = "Wyrmrest Summit" },
-                            kind        = "poi",
-                            note        = "Talk to ^Thrall^ to begin the fight with ^Ultraxion^.",
-                            minNote     = "Talk to Thrall",
-                            points      = {},
+                            -- Opens, and draws, on the answer to Kalecgos's talk.
+                            when         = { mapID = 409, subZone = "Wyrmrest Summit" },
+                            kind         = "poi",
+                            mapLabel     = "Thrall",
+                            mapLabelPos  = "above",
+                            triggeredBy  = { dialog = { npc = "Ysera the Awakened", match = "Praise the Titans, they have returned" } },
+                            drawWhenOpen = true,
+                            points       = {
+                                { 0.5002, 0.5953 },
+                            },
+                        },
+                        {
+                            when    = { mapID = 409, subZone = "Wyrmrest Summit" },
+                            kind    = "path",
+                            note    = "After the dialog, talk to ^Thrall^ to begin the fight with ^Ultraxion^. Kill the drakes to begin.",
+                            minNote = "Talk to Thrall",
+                            points  = { },
                         },
                     },
                 },
@@ -869,7 +919,7 @@ RetroRuns_Data[967] = {
                             mapLabel    = "Sky Captain Swayze",
                             mapLabelPos = "above",
                             points      = {
-                                { 0.478, 0.542 },
+                                { 0.4893, 0.5479 },
                             },
                         },
                         {

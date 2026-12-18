@@ -2173,6 +2173,12 @@ local function InstallChattynatorFilter()
     T("Chattynator filter installed")
 end
 
+-- Also run at login, before the banner, so Chattynator's redraw for a new
+-- filter happens before anything else of ours prints.
+function RR:InstallChattynatorFilter()
+    InstallChattynatorFilter()
+end
+
 -- Bind types a looted item can still be sold under: none, on equip, on use.
 local SELLABLE_BIND = { [0] = true, [2] = true, [3] = true }
 
