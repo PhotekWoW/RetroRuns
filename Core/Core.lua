@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 local ADDON_NAME = "RetroRuns"
-local VERSION    = "3.7.0"
+local VERSION    = "3.7.1"
 
 -------------------------------------------------------------------------------
 -- Namespace
@@ -286,8 +286,7 @@ function RR:ReplanZygorRoute(zgv, command)
     return true
 end
 
---- Hooks the planner once: its waypoint refresh re-plans our route, and a
---- guide load puts back an option RetroRuns switched off.
+--- Hooks the planner once: its waypoint refresh re-plans our route.
 function RR:InstallZygorHooks()
     if self.zygorHooksInstalled then return end
     local zgv = _G.ZygorGuidesViewer
@@ -297,12 +296,20 @@ function RR:InstallZygorHooks()
             RR:ReplanZygorRoute(viewer, command)
         end)
     end
-    if type(zgv.SetGuide) == "function" then
-        hooksecurefunc(zgv, "SetGuide", function(viewer)
-            if viewer and viewer.CurrentGuide then RR:RestoreZygorArrowWithGuideClosed() end
-        end)
-    end
     self.zygorHooksInstalled = true
+end
+
+--- Puts back an option RetroRuns switched off once the planner announces a
+--- loaded guide. Its SetGuide must not be hooked.
+function RR:WatchZygorGuideLoads()
+    if self.zygorGuideListener or not _G.ZygorGuidesViewer then return end
+    local messages = _G.LibStub and _G.LibStub:GetLibrary("AceEvent-3.0", true)
+    if not messages then return end
+    local listener = messages:Embed({})
+    listener:RegisterMessage("ZGV_GUIDE_LOADED", function()
+        RR:RestoreZygorArrowWithGuideClosed()
+    end)
+    self.zygorGuideListener = listener
 end
 
 --- The planner's settings profile in use, the key for a remembered switch.
@@ -840,6 +847,7 @@ function RR:NavigateToDestination(mapID, x, y, title, routeContext)
             and { waypoint = waypoint, m = waypoint.m, x = waypoint.x, y = waypoint.y }
             or true)
         self:InstallZygorHooks()
+        self:WatchZygorGuideLoads()
         result.planner = "zygor"
     end
 
@@ -3081,6 +3089,42 @@ function RR:GetCurrentLockoutId()
     return pairLockoutId
 end
 
+-- True where the lockout only holds back loot. A Mythic dungeon opens a new
+-- copy with every boss alive, however many the lockout holds; the ones that
+-- bring the player back to their own copy carry mythicKeepsKills.
+function RR:IsLootOnlyLockout()
+    local instance = self.currentRaid
+    return instance ~= nil and instance.kind == "dungeon"
+        and self.state.currentDifficultyID == 23
+        and not instance.mythicKeepsKills
+end
+
+-- The lockout that holds this run's kills and route progress; nil where the
+-- run record holds them.
+function RR:GetRunLockoutId()
+    if self:IsLootOnlyLockout() then return nil end
+    return self:GetCurrentLockoutId()
+end
+
+-- True for a boss alive in this copy that a loot-only lockout already holds:
+-- it can be killed again and drops nothing.
+function RR:IsBossAlreadyLooted(boss)
+    if not boss or not self:IsLootOnlyLockout() or self.state.bossesKilled[boss.index]
+        or self:IsBossLockoutUnreliable(boss)
+        or not (C_RaidLocks and C_RaidLocks.IsEncounterComplete) then
+        return false
+    end
+    local encounterIDs = boss.dungeonEncounterIDs or { boss.dungeonEncounterID }
+    if #encounterIDs == 0 then return false end
+    for _, encounterID in ipairs(encounterIDs) do
+        if not C_RaidLocks.IsEncounterComplete(self.currentRaid.instanceID, encounterID,
+                self.state.currentDifficultyID) then
+            return false
+        end
+    end
+    return true
+end
+
 -- True if the player has killed at least one boss in the current raid's
 -- active lockout. Reads encounterProgress (12th return of
 -- GetSavedInstanceInfo) for the matching instanceID + difficulty. A
@@ -3494,7 +3538,7 @@ function RR:RefreshAll(loading)
         -- state changes without the sync ever reporting it.
         if loading then
             if not self.state.activeStep then self:ComputeNextStep() end
-        elseif changed == false and self:GetCurrentLockoutId() then
+        elseif changed == false and self:GetRunLockoutId() then
             return
         end
     else
@@ -4311,7 +4355,7 @@ RR.frame:SetScript("OnEvent", function(_, event, ...)
 
         -- A planner option switched off before a logout goes back on at the
         -- next guide load, so watch for one from the start.
-        if RR:GetSetting("zygorArrowSwitchedOff") then RR:InstallZygorHooks() end
+        if RR:GetSetting("zygorArrowSwitchedOff") then RR:WatchZygorGuideLoads() end
 
         -- Warm GetItemInfo cache for every tier-token itemID in every
         -- loaded raid. Queues an async fetch per itemID so subsequent
@@ -4431,6 +4475,9 @@ RR.frame:SetScript("OnEvent", function(_, event, ...)
                 RR:ZoneLog("UPDATE_INSTANCE_INFO handler: calling UI.Update + MapOverlay:Refresh")
                 RR.UI.Update()
                 if RetroRunsMapOverlay then RetroRunsMapOverlay:Refresh() end
+            elseif RR:IsLootOnlyLockout() and not RR:IsActiveRouteComplete() then
+                -- The (looted) tags read the rows that just arrived.
+                RR.UI.Update()
             end
         elseif not RR.state.testMode
             and RR.currentRaid
@@ -4590,7 +4637,7 @@ RR.frame:SetScript("OnEvent", function(_, event, ...)
             -- instance reset while the run record survived.
             if RR.state.bossesKilled[startedBoss.index]
                 and not RR.state.testMode
-                and not RR:GetCurrentLockoutId()
+                and not RR:GetRunLockoutId()
                 and RR.HandleStaleRunRecord then
                 RR:ZoneLog(("encounter started on recorded-dead boss %d")
                     :format(startedBoss.index))

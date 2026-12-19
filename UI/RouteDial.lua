@@ -2,7 +2,8 @@
 -- RetroRuns -- RouteDial.lua
 -- Copyright (c) 2026 Chris Trost (Photek). All rights reserved. See LICENSE.
 -- A compass dial for the route inside instances: the player's own map arrow
--- in the middle, and a pointer on the rim toward the route ahead.
+-- in the middle, and a pointer on the rim toward the route ahead. Near the
+-- boss a skull takes the arrow's place.
 -------------------------------------------------------------------------------
 
 local _, private = ...
@@ -18,6 +19,7 @@ local HOLD_SECONDS   = 2
 local ICON_PATH    = "Interface\\AddOns\\RetroRuns\\Media\\Icons\\"
 local DISC_TEXTURE = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local CHECK_TEXTURE = "Interface\\RaidFrame\\ReadyCheck-Ready"
+local SKULL_TEXTURE = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
 local ARROW_ATLAS  = "UI-WorldMapArrow"
 
 local DIAL_SIZE, ARROW_SIZE, POINTER_SIZE = 84, 36, 20
@@ -45,6 +47,20 @@ local PASSED_YARDS      = 10
 local ARRIVE_YARDS      = 5
 local LEAVE_YARDS       = 15
 local CHECK_SIZE        = 30
+-- The skull replaces the arrow inside SKULL_YARDS of the boss's map icon, until
+-- SKULL_LEAVE_YARDS, with at most SKULL_PATH_YARDS left to walk to it.
+local SKULL_YARDS       = 60
+local SKULL_LEAVE_YARDS = 70
+local SKULL_PATH_YARDS  = 100
+-- At the boss the skull stands alone: inside BOSS_YARDS of the icon, or within
+-- STRETCH_YARDS of the stretch from the drawn path's end to the icon, until
+-- BOSS_LEAVE_YARDS, with at most BOSS_PATH_YARDS left to walk.
+local BOSS_YARDS        = 25
+local BOSS_LEAVE_YARDS  = 35
+local BOSS_PATH_YARDS   = 60
+local STRETCH_YARDS     = 10
+local SKULL_SIZE, SKULL_OUTLINE_SIZE = 30, 37
+local SKULL_PULSE_LOW, SKULL_PULSE_SECONDS = 0.2, 0.6
 local NEAREST_SLACK     = 5
 local GLIDE_PER_SECOND  = 12
 local SNAP_YARDS        = 8
@@ -142,18 +158,24 @@ local function BossPoint(uiMapID, bossIndex)
     end
 end
 
--- Whether a spot lies on past a line's end, not somewhere the line has
--- already been.
-local function LiesAhead(polyline, spot)
+-- How far a line runs on after passing a spot; nil for no line.
+local function YardsPast(polyline, spot)
     local _, piece, fraction = RR.LocatorNearestOnRoute({ polyline }, spot[1], spot[2], 0)
-    if not piece then return false end
+    if not piece then return nil end
     local fromX = polyline[piece - 1][1] + (polyline[piece][1] - polyline[piece - 1][1]) * fraction
     local fromY = polyline[piece - 1][2] + (polyline[piece][2] - polyline[piece - 1][2]) * fraction
     local left = Gap(fromX, fromY, polyline[piece][1], polyline[piece][2])
     for index = piece + 1, #polyline do
         left = left + Gap(polyline[index - 1][1], polyline[index - 1][2], polyline[index][1], polyline[index][2])
     end
-    return left <= PASSED_YARDS
+    return left
+end
+
+-- Whether a spot lies on past a line's end, not somewhere the line has
+-- already been.
+local function LiesAhead(polyline, spot)
+    local past = YardsPast(polyline, spot)
+    return past ~= nil and past <= PASSED_YARDS
 end
 
 -- The step's lines and lone points on this floor, as the minimap route has
@@ -161,7 +183,9 @@ end
 -- stops short: the marked spots that follow it in the step, or, for the
 -- step's last line, the boss. Only on to what lies ahead of it. Nothing the
 -- player is past or done with is kept, and a later leg's spots wait while the
--- leg the panel shows, or one before it, has its own.
+-- leg the panel shows, or one before it, has its own. Third, when one of them
+-- leads to the boss: the boss's map icon, where that line ends, how far it runs
+-- on past the icon, and the stretch added to reach a near one.
 local function ReadRoute(uiMapID)
     local polylines, spots, dueSpots = {}, {}, {}
     local collected = state.box and private.CollectRoute(uiMapID, state.box)
@@ -200,13 +224,34 @@ local function ReadRoute(uiMapID)
             end
         end
     end
-    local last = polylines[#polylines]
+    local last, bossAhead = polylines[#polylines], nil
     if last and not last.carried and last.segIndex == collected.segCount then
         local bossPoint = BossPoint(uiMapID, collected.bossIndex)
-        if bossPoint and LiesAhead(last, bossPoint) then last[#last + 1] = bossPoint end
+        if bossPoint then
+            local drawnEnd, stretch = last[#last], nil
+            if LiesAhead(last, bossPoint) then
+                last[#last + 1] = bossPoint
+                if Gap(drawnEnd[1], drawnEnd[2], bossPoint[1], bossPoint[2]) <= BOSS_PATH_YARDS then
+                    stretch = { drawnEnd, bossPoint }
+                end
+            end
+            bossAhead = { icon = bossPoint, lineEnd = last[#last], past = YardsPast(last, bossPoint) or 0,
+                stretch = stretch }
+        end
     end
     if #dueSpots > 0 then spots = dueSpots end
-    return polylines, spots
+    return polylines, spots, bossAhead
+end
+
+-- The yards from a spot to the boss's icon, or what stands for them beside the
+-- stretch that leads there.
+local function YardsToBoss(boss, worldX, worldY)
+    local yards = Gap(worldX, worldY, boss.icon[1], boss.icon[2])
+    if boss.stretch then
+        local _, _, _, aside = RR.LocatorNearestOnRoute({ boss.stretch }, worldX, worldY, 0)
+        yards = math.min(yards, aside + BOSS_YARDS - STRETCH_YARDS)
+    end
+    return yards
 end
 
 -------------------------------------------------------------------------------
@@ -270,6 +315,32 @@ local function DrawFace(frame)
     frame.yards:SetPoint("TOP", frame, "BOTTOM", 0, -10)
 end
 
+-- The skull for a face's middle, over a red copy of its own shape that is a
+-- little larger and shows as an outline.
+local function MakeBossSkull(frame)
+    local outline = frame:CreateTexture(nil, "ARTWORK", nil, 1)
+    outline:SetColorTexture(1, 0, 0, 1)
+    outline:SetSize(SKULL_OUTLINE_SIZE, SKULL_OUTLINE_SIZE)
+    outline:SetPoint("CENTER")
+    local shape = frame:CreateMaskTexture()
+    shape:SetTexture(SKULL_TEXTURE, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    shape:SetAllPoints(outline)
+    outline:AddMaskTexture(shape)
+    outline:Hide()
+    local skull = frame:CreateTexture(nil, "ARTWORK", nil, 2)
+    skull:SetTexture(SKULL_TEXTURE)
+    skull:SetSize(SKULL_SIZE, SKULL_SIZE)
+    skull:SetPoint("CENTER")
+    skull:Hide()
+    frame.skull, frame.skullOutline = skull, outline
+end
+
+local function ShowBossSkull(frame, shown)
+    frame.skull:SetShown(shown)
+    frame.skullOutline:SetShown(shown)
+    UI.SetBreathing(frame.skullOutline, shown, SKULL_PULSE_LOW, SKULL_PULSE_SECONDS)
+end
+
 -- Paints a face in the route's colors, with the background's opacity and the
 -- distance line as set. Returns the line color.
 local function PaintFace(frame)
@@ -325,10 +396,12 @@ local function SlideCopy(copy, frame, mapX, mapY)
     copy:SetPoint("TOPLEFT", frame, "CENTER", -mapX * copy.width, mapY * copy.height)
 end
 
--- The player's arrow, or on arrival the check that stands in for it.
-local function ShowArrived(arrived)
-    dial.check:SetShown(arrived)
-    dial.copy:SetShown(not arrived)
+-- What the dial's middle shows: the player's arrow, or the "check" on
+-- arrival or the "skull" near the boss that stands in for it.
+local function ShowMiddle(mark)
+    dial.check:SetShown(mark == "check")
+    dial.copy:SetShown(mark == "arrow")
+    ShowBossSkull(dial, mark == "skull")
 end
 
 -- On hold: the ring and a mark, with nothing pointing. The mark is the
@@ -340,11 +413,10 @@ local function ShowHold(held, fighting)
     for _, bar in ipairs(dial.pause) do bar:SetShown(mark == "bars") end
     dial.combat:SetShown(mark == "swords")
     if not held then return end
-    dial.copy:Hide()
-    dial.check:Hide()
+    ShowMiddle(nil)
     ShowPointer(false)
     dial.yards:SetText("")
-    state.worldX, state.live, state.arrivedX = nil, false, nil
+    state.worldX, state.live, state.arrivedX, state.nearBoss = nil, false, nil, false
 end
 
 -- The player's own speed in yards a second, mount, vehicle or glide; nil
@@ -449,6 +521,7 @@ local function BuildDial()
     dial.check:SetSize(CHECK_SIZE, CHECK_SIZE)
     dial.check:SetPoint("CENTER")
     dial.check:Hide()
+    MakeBossSkull(dial)
     dial.pause = {}
     for index = 1, 2 do
         local bar = dial:CreateTexture(nil, "ARTWORK")
@@ -505,7 +578,7 @@ end
 -- under way goes on across it.
 local function SetFloor(uiMapID)
     state.floor, state.mapX, state.mapY, state.worldX = uiMapID, nil, nil, nil
-    state.tint, state.tintStep, state.arrivedX = nil, nil, nil
+    state.tint, state.tintStep, state.arrivedX, state.nearBoss = nil, nil, nil, false
     state.paceFrom, state.fastRun = nil, 0
     state.box = uiMapID and RR.LocatorFloorBox(uiMapID) or nil
     dial.copy:Hide()
@@ -548,6 +621,25 @@ local function TintArrow(red, green, blue, elapsed)
         state.tintStep = step
         dial.copy:SetUnitColor("player", tint[1], tint[2], tint[3], 1)
     end
+end
+
+-- "here" at the boss, "ahead" on the way to it and close, else false. endX,
+-- endY is where the stretch being followed ends.
+local function BossNearness(playerX, playerY, endX, endY, yardsLeft)
+    local boss, was = state.bossAhead, state.nearBoss
+    if not boss or Gap(endX, endY, boss.lineEnd[1], boss.lineEnd[2]) >= 1 then return false end
+    local toWalk = yardsLeft - boss.past
+    local toBoss = YardsToBoss(boss, playerX, playerY)
+    if toBoss <= BOSS_YARDS and toWalk <= BOSS_PATH_YARDS
+            or was == "here" and toBoss <= BOSS_LEAVE_YARDS then
+        return "here"
+    end
+    local toIcon = Gap(playerX, playerY, boss.icon[1], boss.icon[2])
+    if toIcon <= SKULL_YARDS and toWalk <= SKULL_PATH_YARDS
+            or was and toIcon <= SKULL_LEAVE_YARDS then
+        return "ahead"
+    end
+    return false
 end
 
 -- Each drawn frame: the arrow held on the middle and tinted, and the pointer
@@ -600,8 +692,18 @@ OnDialUpdate = function(_, elapsed)
     local aimX, aimY, yardsLeft, endX, endY, nearX, nearY =
         RR.RouteDialAim(state.polylines, state.spots, playerX, playerY)
     if not aimX then
+        state.arrivedX, state.nearBoss = nil, false
+        ShowMiddle("arrow")
+        ShowPointer(false)
+        dial.yards:SetText("")
+        TintArrow(1, 1, 1, elapsed)
+        return
+    end
+    -- At the boss: the skull alone, until the fight or the player is well clear.
+    state.nearBoss = BossNearness(playerX, playerY, endX, endY, yardsLeft)
+    if state.nearBoss == "here" then
         state.arrivedX = nil
-        ShowArrived(false)
+        ShowMiddle("skull")
         ShowPointer(false)
         dial.yards:SetText("")
         TintArrow(1, 1, 1, elapsed)
@@ -628,13 +730,13 @@ OnDialUpdate = function(_, elapsed)
     if arrived or reach < 1 then
         state.arrivedX, state.arrivedY = arrived and endX or nil, arrived and endY or nil
         state.arrived = arrived
-        ShowArrived(arrived)
+        ShowMiddle(arrived and "check" or state.nearBoss and "skull" or "arrow")
         ShowPointer(false)
         TintArrow(1, 1, 1, elapsed)
         return
     end
     state.arrivedX = nil
-    ShowArrived(false)
+    ShowMiddle(state.nearBoss and "skull" or "arrow")
     local red, green, blue = CourseTint(aimX, aimY, fromX, fromY, reach)
     TintArrow(red, green, blue, elapsed)
     right, up = right / reach, up / reach
@@ -657,7 +759,7 @@ local function HideDial()
         ShowHover(false)
     end
     state.mapX, state.mapY, state.worldX, state.live = nil, nil, nil, false
-    state.paceFrom, state.fastRun, state.carried = nil, 0, false
+    state.paceFrom, state.fastRun, state.carried, state.nearBoss = nil, 0, false, false
 end
 
 local function Schedule(token, seconds)
@@ -699,7 +801,7 @@ Tick = function(token)
     if IsSecret(uiMapID) then uiMapID = nil end
     if not dial then BuildDial() end
     if uiMapID ~= state.floor then SetFloor(uiMapID) end
-    state.polylines, state.spots = ReadRoute(uiMapID)
+    state.polylines, state.spots, state.bossAhead = ReadRoute(uiMapID)
     if #state.polylines == 0 and #state.spots == 0 then
         HideDial()
         return Schedule(token, ACTIVE_SECONDS)
@@ -835,21 +937,24 @@ function UI.BuildLocatorPreview(host)
     sample.check:SetSize(CHECK_SIZE, CHECK_SIZE)
     sample.check:SetPoint("CENTER")
     sample.check:Hide()
+    MakeBossSkull(sample)
     sample.arrow = MakeSampleArrow(sample)
     local first, second = SAMPLE_ROUTE[1], SAMPLE_ROUTE[2]
     local reach = math.sqrt((second[1] - first[1]) ^ 2 + (second[2] - first[2]) ^ 2)
     local sampleRight, sampleUp = (second[1] - first[1]) / reach, (second[2] - first[2]) / reach
 
     -- Each drawn frame: the arrows on the player's spot, and the dial's
-    -- pointer, check and distance as the real dial has them.
+    -- pointer, check, skull and distance as the real dial has them.
     local function Mirror()
         local mapID, mapX, mapY = SampleSpot()
         PlaceSampleArrow(map.arrow, map, SAMPLE_MAP_ARROW, mapID, mapX, mapY)
         PlaceSampleArrow(sample.arrow, sample, ARROW_SIZE, mapID, mapX, mapY)
         local live = state.live == true
         local arrived = live and state.arrived == true
+        local nearBoss = live and not arrived and state.nearBoss and true or false
         sample.check:SetShown(arrived)
-        if arrived then sample.arrow:Hide() end
+        ShowBossSkull(sample, nearBoss)
+        if arrived or nearBoss then sample.arrow:Hide() end
         local pointing = not live or state.aimRight ~= nil
         if live and state.aimRight then
             AimPointer(sample, state.aimRight, state.aimUp)

@@ -6,6 +6,9 @@
 
 RetroRuns_DungeonData = RetroRuns_DungeonData or {}
 
+-- The first boss differs by faction.
+local isHorde = (UnitFactionGroup and UnitFactionGroup("player")) == "Horde"
+
 RetroRuns_DungeonData[281] = {
     kind              = "dungeon",
     instanceID        = 576,
@@ -165,7 +168,7 @@ RetroRuns_DungeonData[281] = {
                     when    = { mapID = 129 },
                     kind    = "path",
                     note    = "After zoning in, take a left and follow the path into the ^Hall of Stasis^, where ^Commander Kolurg^ patrols.",
-                    minNote = "Go left to Kolurg",
+                    minNote = isHorde and "Go left to Stoutbeard" or "Go left to Kolurg",
                     points  = {
                         { 0.337, 0.779 },
                         { 0.267, 0.676 },

@@ -25,6 +25,10 @@ local galakrasReturnNote = isHorde
     and "After destroying the last of the cannons, run back towards the bridge. When ^Lor'themar^ appears, talk to him to begin the battle with ^Galakras^."
     or  "After destroying the last of the cannons, run back towards the bridge. When ^Jaina^ appears, talk to her to begin the battle with ^Galakras^."
 
+-- The short form of both.
+local galakrasGreetMinNote  = isHorde and "Lor'themar then Portal" or "Jaina then Portal"
+local galakrasReturnMinNote = isHorde and "Talk to Lor'themar" or "Talk to Jaina"
+
 -- Spoils of Pandaria door dialog: Alliance hear Jaina, Horde hear Vol'jin.
 local spoilsDoorTrigger = isHorde
     and { dialog = { npc = "Vol'jin", match = "lust for power" } }
@@ -876,7 +880,7 @@ RetroRuns_Data[1136] = {
                     when    = { mapID = bladefistMapID, subZone = "Bladefist Bay" },
                     kind    = "path",
                     note    = galakrasGreetNote,
-                    minNote = "Jaina then Portal",
+                    minNote = galakrasGreetMinNote,
                     points  = {
                         { 0.862, 0.280 },
                         { 0.795, 0.290 },
@@ -900,7 +904,7 @@ RetroRuns_Data[1136] = {
                     when        = { mapID = 559, subZone = "Dranosh'ar Landing" },
                     kind        = "path",
                     note        = galakrasReturnNote,
-                    minNote = "Talk to Jaina",
+                    minNote = galakrasReturnMinNote,
                     triggeredBy = { dialog = { npc = "Warlord Zaela", match = "Your blood will fill this bay" } },
                     points  = {},
                 },
@@ -1513,7 +1517,7 @@ RetroRuns_Data[1136] = {
                             when        = { mapID = 559, subZone = "Dranosh'ar Landing" },
                             kind        = "path",
                             note        = galakrasReturnNote,
-                            minNote = "Talk to Jaina",
+                            minNote = galakrasReturnMinNote,
                             triggeredBy = { dialog = { npc = "Warlord Zaela", match = "Your blood will fill this bay" } },
                             points  = {},
                         },

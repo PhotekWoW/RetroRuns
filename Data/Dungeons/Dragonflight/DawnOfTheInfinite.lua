@@ -15,6 +15,7 @@ RetroRuns_DungeonData[1209] = {
     difficultyModel   = "dungeonTiered",
     availableDifficulties = { 15, 16 },
     unsavedDifficulties = { 15 },
+    mythicKeepsKills  = true,
     patch             = "10.1.5",
 
     entrance = {

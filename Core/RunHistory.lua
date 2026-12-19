@@ -335,7 +335,7 @@ function History.CurrentRun(create)
     local wing = History.CurrentWing()
     local slot = RunSlot(raid, wing)
     local record = runs[slot]
-    local lockoutId = RR:GetCurrentLockoutId()
+    local lockoutId = RR:GetRunLockoutId()
     local spawnKey = InInstance() and CurrentSpawnKey() or nil
     local newQueue = wing ~= nil and arrived
     local sameSpawn = record and spawnKey and record.spawnKey == spawnKey

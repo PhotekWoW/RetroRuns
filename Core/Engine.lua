@@ -75,7 +75,7 @@ end
 -- lockout isn't readable yet, or no record exists and create is false.
 function RR:GetLockoutStore(create)
     if not self.currentRaid or not self.currentRaid.instanceID then return nil end
-    local lockoutId = self:GetCurrentLockoutId()
+    local lockoutId = self:GetRunLockoutId()
     if not lockoutId then return nil end
 
     if create then
@@ -879,11 +879,11 @@ function RR:ScheduleScenarioKillRetry()
 end
 
 -- Writes kill state for an instance with no server-side lockout behind it.
--- A no-op where a lockout exists: there the server is the authority and
--- SyncFromSavedRaidInfo already rebuilds from it on load.
+-- A no-op where a lockout holds the kills: there the server is the authority
+-- and SyncFromSavedRaidInfo already rebuilds from it on load.
 function RR:PersistRunProgress()
     if not self.currentRaid or self.state.testMode then return end
-    if self:GetCurrentLockoutId() then return end
+    if self:GetRunLockoutId() then return end
     RetroRunsDB = RetroRunsDB or {}
     local killed = {}
     for bossIndex in pairs(self.state.bossesKilled or {}) do
@@ -1321,7 +1321,7 @@ function RR:StampLastSeen()
         and GetTime() < self.state.loginSettleUntil then
         return
     end
-    if self:GetCurrentLockoutId() then return end
+    if self:GetRunLockoutId() then return end
     local record = RetroRunsDB and RetroRunsDB.activeRuns
         and RetroRunsDB.activeRuns[self.currentRaid.journalInstanceID or 0]
     if not record then return end
@@ -1346,7 +1346,7 @@ end
 function RR:ScheduleLoginPositionRecheck()
     C_Timer.After(3.0, function()
         if not self.currentRaid or self.state.testMode then return end
-        if self:GetCurrentLockoutId() then return end
+        if self:GetRunLockoutId() then return end
         local record = RetroRunsDB and RetroRunsDB.activeRuns
             and RetroRunsDB.activeRuns[self.currentRaid.journalInstanceID or 0]
         local verdict, detail = LoginPositionVerdict(record)
@@ -1368,7 +1368,7 @@ end
 function RR:RestoreRunProgress(sameSession)
     if self.state.testMode then return false end
     if not self.currentRaid then return false end
-    if self:GetCurrentLockoutId() then return false end
+    if self:GetRunLockoutId() then return false end
 
     -- Server truth first. A criterion reported complete proves both the kill
     -- and that this instance was never reset, so the stored record is taken
@@ -3244,16 +3244,21 @@ function RR:BuildCompletionDiagLines()
     -- report, and it answers FALSE rather than nil -- so asking it there
     -- prints "no" against a boss lying dead on the floor and reads as a
     -- kill-detection bug. Ask the two sources that can actually answer.
-    local lockoutless = (self.GetCurrentLockoutId
-        and self:GetCurrentLockoutId() == nil) or false
+    local lockoutless = (self.GetRunLockoutId
+        and self:GetRunLockoutId() == nil) or false
     local scenarioKills = lockoutless and self.ReadScenarioKills
         and self:ReadScenarioKills() or nil
     local scenarioStats = lockoutless and self.ReadScenarioCriteriaStats
         and self:ReadScenarioCriteriaStats() or nil
 
     if lockoutless then
-        add("no lockout on this instance -- IsEncounterComplete cannot answer")
-        add("here (it returns false, not nil), so kills come from our run")
+        if self:IsLootOnlyLockout() then
+            add(("lockout %s only holds back loot, so kills come from our run")
+                :format(tostring(self:GetCurrentLockoutId())))
+        else
+            add("no lockout on this instance -- IsEncounterComplete cannot answer")
+            add("here (it returns false, not nil), so kills come from our run")
+        end
         add("record and the game's own scenario criteria instead.")
         add(DescribeScenarioStats(scenarioStats))
         add("")

@@ -2060,6 +2060,10 @@ function RR:GetProgressRows()
             and not self.state.bossesKilled[boss.index] then
             optionalTag = " |cffff8000" .. RR.L["(leave alive)"] .. "|r"
         end
+        -- Already looted on this lockout: alive again, and drops nothing.
+        if self:IsBossAlreadyLooted(boss) then
+            optionalTag = optionalTag .. " |cff808080" .. RR.L["(looted)"] .. "|r"
+        end
         local wrongFaction   = not self:BossAvailableToFaction(boss)
         local restrictedHere = wrongFaction or (activeBucket
             and not self:BossAvailableInBucket(boss, activeBucket))

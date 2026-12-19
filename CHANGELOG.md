@@ -2,6 +2,19 @@
 
 All notable changes to RetroRuns are documented here.
 
+## [3.7.1] - 2026-12-19
+
+### Added
+- **Siege of Boralus (BfA) is routed, for both factions.**
+- **The Radar shows a skull as you close in on a boss.** It takes the middle arrow's place, with a pulsing red outline.
+- **Boss Progress marks bosses you've already looted.** In most Mythic dungeons, a new run brings every boss back. Any that won't drop loot for you again until the reset are tagged "(looted)".
+
+### Fixed
+- **Zygor no longer gets stuck loading at login.** This could happen after you clicked one of our plane icons with the Zygor window closed.
+- **Mythic dungeon routes start at the first boss in a new run.** The route used to skip any boss you'd already killed that week, even when it was alive again.
+- **Horde directions name the right characters.** On the minimized bar, The Nexus and Siege of Orgrimmar pointed Horde players to Commander Kolurg and Jaina instead of Commander Stoutbeard and Lor'themar.
+- **More route notes are translated.** Some faction-specific notes in Siege of Orgrimmar, Trial of the Crusader and The Nexus showed in English in other languages.
+
 ## [3.7.0] - 2026-12-18
 
 ### Added

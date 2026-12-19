@@ -6,6 +6,13 @@
 
 RetroRuns_DungeonData = RetroRuns_DungeonData or {}
 
+-- The first boss and the exit differ by faction; the path is the same.
+local isHorde = (UnitFactionGroup and UnitFactionGroup("player")) == "Horde"
+
+local firstBossMinNote = isHorde
+    and "Upstairs to west, path to Bainbridge"
+    or  "Upstairs to west, path to Redhook"
+
 RetroRuns_DungeonData[1023] = {
     kind              = "dungeon",
     instanceID        = 1822,
@@ -15,6 +22,7 @@ RetroRuns_DungeonData[1023] = {
     difficultyModel   = "dungeonTiered",
     availableDifficulties = { 14, 15, 16 },
     patch             = "8.0.1",
+    routedIn          = "3.7.1",
 
     entrance = {
         mapID = 895,
@@ -98,6 +106,7 @@ RetroRuns_DungeonData[1023] = {
             name               = "Viq'Goth",
             journalEncounterID = 2140,
             dungeonEncounterID = 2100,
+            soloTip            = "Bring the boss health down to zero, then kill the nearby ^Gripping Terror^ to free the NPC. After he repairs the ^Broken Cannon^, use it to finish off the boss.",
             achievements       = {
                 { id = 12726, name = "A Fish Out of Water", meta = true, soloable = "yes" },
             },
@@ -111,6 +120,110 @@ RetroRuns_DungeonData[1023] = {
                 { id = 159431, slot = "Shoulder", name = "Kraken Shell Pauldrons", sources = { [14]=95683, [15]=95683, [16]=95683 } },
                 { id = 159651, slot = "Weapon", name = "Coral-Edged Crescent", sources = { [14]=96075, [15]=96075, [16]=96075 } },
                 { id = 159256, slot = "Wrist", name = "Iron-Kelp Wristwraps", sources = { [14]=95775, [15]=95775, [16]=95775 } },
+            },
+        },
+    },
+
+    exitNote    = isHorde and "Talk to ^Nathanos^ to exit." or "Talk to ^Jaina^ to exit.",
+    minExitNote = isHorde and "Talk to Nathanos to exit" or "Talk to Jaina to exit",
+
+    routing = {
+        -- 1. Chopper Redhook (boss 1; Sergeant Bainbridge for the Horde).
+        {
+            step      = 1,
+            priority  = 1,
+            bossIndex = 1,
+            title     = "Chopper Redhook",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1162 },
+                    kind    = "path",
+                    note    = "After zoning in, work your way up the stairs and go west. Continue on the linear path until you reach ^Chopper Redhook^.",
+                    minNote = firstBossMinNote,
+                    points  = {
+                        { 0.750, 0.185 },
+                        { 0.673, 0.153 },
+                        { 0.666, 0.187 },
+                        { 0.655, 0.203 },
+                        { 0.620, 0.195 },
+                        { 0.600, 0.227 },
+                        { 0.589, 0.256 },
+                    },
+                },
+            },
+        },
+        -- 2. Dread Captain Lockwood (boss 2), from Redhook's spot.
+        {
+            step      = 2,
+            priority  = 1,
+            bossIndex = 2,
+            title     = "Dread Captain Lockwood",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1162 },
+                    kind    = "path",
+                    note    = "After defeating ^Chopper Redhook^, continue south. You will reach a shipwreck that you need to jump across to avoid death by shark. Continue on that path until you reach ^Dread Captain Lockwood^.",
+                    minNote = "South across shipwreck to Lockwood",
+                    points  = {
+                        { 0.575, 0.331 },
+                        { 0.585, 0.357 },
+                        { 0.578, 0.394 },
+                        { 0.604, 0.487 },
+                        { 0.618, 0.491 },
+                        { 0.635, 0.563 },
+                        { 0.573, 0.592 },
+                    },
+                },
+            },
+        },
+        -- 3. Hadal Darkfathom (boss 3), from Lockwood's spot.
+        {
+            step      = 3,
+            priority  = 1,
+            bossIndex = 3,
+            title     = "Hadal Darkfathom",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1162 },
+                    kind    = "path",
+                    note    = "After defeating ^Dread Captain Lockwood^, go south and weave around the linear path until you reach ^Hadal Darkfathom^.",
+                    minNote = "South path to Hadal Darkfathom",
+                    points  = {
+                        { 0.537, 0.638 },
+                        { 0.510, 0.707 },
+                        { 0.536, 0.703 },
+                        { 0.553, 0.668 },
+                        { 0.577, 0.688 },
+                        { 0.554, 0.744 },
+                        { 0.524, 0.752 },
+                        { 0.498, 0.731 },
+                        { 0.491, 0.749 },
+                    },
+                },
+            },
+        },
+        -- 4. Viq'Goth (boss 4), from Hadal's spot.
+        {
+            step      = 4,
+            priority  = 1,
+            bossIndex = 4,
+            title     = "Viq'Goth",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1162 },
+                    kind    = "path",
+                    note    = "After defeating ^Hadal Darkfathom^, wait for the gate explosion then run through it to reach ^Viq'Goth^.",
+                    minNote = "Through gate to Viq'Goth",
+                    points  = {
+                        { 0.481, 0.820 },
+                        { 0.497, 0.876 },
+                        { 0.507, 0.893 },
+                    },
+                },
             },
         },
     },

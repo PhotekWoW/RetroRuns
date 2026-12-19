@@ -64,7 +64,8 @@ function RR:SyncFromSavedRaidInfo(requestRaidInfo)
     -- difficulty's pill).
     local newKilled       = {}
     local newFromExactRow = {}
-    local numSaved  = GetNumSavedInstances()
+    -- A loot-only lockout says nothing about which bosses stand in this copy.
+    local numSaved  = self:IsLootOnlyLockout() and 0 or GetNumSavedInstances()
     for i = 1, numSaved do
         local _, _, reset, difficultyId, locked, _, _, isRaid,
               _, _, numEncounters, _, _, instanceID = GetSavedInstanceInfo(i)
