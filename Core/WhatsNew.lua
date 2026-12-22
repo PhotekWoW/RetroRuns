@@ -26,6 +26,32 @@
 local RR = RetroRuns
 RR.WhatsNew = {
 {
+    version  = "3.7.2",
+    date     = "2026-12-22",
+    sections = {
+        {
+            heading = "Added",
+            bullets = {
+                "**Shrine of the Storm (BfA) is routed, for both factions.** Its Transmog page also lists the Vestments of the Tidesages, a Mythic outfit for Priests, Mages and Warlocks.",
+                "**More Custom Picker Art.** Legion and Battle for Azeroth instances now have their own art at their entrances.",
+                "**RetroRuns now falls under the WoW Addon Category \"Dungeons & Raids\".**",
+            },
+        },
+        {
+            heading = "Changed",
+            bullets = {
+                "**The class filter in the Transmog window only lists classes with something to collect from that boss.** Your own class always stays in the list.",
+            },
+        },
+        {
+            heading = "Fixed",
+            bullets = {
+                "**Reloading no longer sends you back to a boss you already killed.** This could happen when the game's own lockout lost track of a kill. The route now remembers it until that lockout resets.",
+            },
+        },
+    },
+},
+{
     version  = "3.7.1",
     date     = "2026-12-19",
     sections = {
@@ -131,21 +157,6 @@ RR.WhatsNew = {
             heading = "Fixed",
             bullets = {
                 "**The loot summary shows every item in its quality color again.** New appearances and special loot in the expanded list no longer show in white.",
-            },
-        },
-    },
-},
-{
-    version  = "3.6.1b",
-    date     = "2026-12-08",
-    sections = {
-        {
-            heading = "Fixed",
-            bullets = {
-                "**The Timewalking hourglass keeps its end date on changeover day.** When one Timewalking week runs straight into the next, the hourglass no longer turns white and loses its date on the day they hand over.",
-                "**The Timewalking hourglass ignores which month the calendar is showing.** Paging the game's calendar to another month no longer throws off the days remaining.",
-                "**The Timewalking tooltip keeps its end date on one line.**",
-                "**The raid list only shows the Timewalking hourglass where a raid offers it.** An expansion heading on the RAID list wears the hourglass only when one of its raids has a Timewalking version.",
             },
         },
     },

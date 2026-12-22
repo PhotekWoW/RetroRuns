@@ -6130,23 +6130,47 @@ local function ActiveClassFilter()
     return playerClassID
 end
 
--- Which class a row should label itself with when its `classes` list serves
--- more than one: the class being viewed if the filter names one of them,
--- else the played class when the row serves it, else the row's first entry.
--- Taking the first unconditionally made Vault of Archavon's and Baradin
--- Hold's three-class cloth and mail sets read as whichever class happened
--- to sort lowest, regardless of the dropdown.
-function UI.PreferredRowClassID(classList, playerClassID)
-    if not classList or #classList == 0 then return nil end
-    if #classList == 1 then return classList[1] end
-    local activeFilter = ActiveClassFilter()
-    for _, classID in ipairs(classList) do
-        if classID == activeFilter then return classID end
+-- "(Priest, Mage, Warlock)", each name in its class color; nil when none of
+-- the ids is a class.
+function UI.ClassListTag(classIDs)
+    local playerClassName, _, playerClassID = UnitClass("player")
+    local names = {}
+    for _, classID in ipairs(classIDs) do
+        local className = (classID == playerClassID and playerClassName)
+            or ClassNameForID(classID)
+        if className then
+            local classHex = UI.ClassHex(CLASS_ID_TO_TOKEN[classID]) or "ffff8000"
+            names[#names + 1] = ("|c%s%s|r"):format(classHex, className)
+        end
     end
-    for _, classID in ipairs(classList) do
-        if classID == playerClassID then return classID end
+    if #names == 0 then return nil end
+    return ("|cffffffff(|r%s|cffffffff)|r"):format(table.concat(names, "|cffffffff, |r"))
+end
+
+-- The classes a pick in the class dropdown changes something for on a boss:
+-- named by a row it gates, or by a redemption hint whose cost differs per
+-- class. Dropping a tier token implies neither, since some tokens serve
+-- every class. Empty when the dropdown would change nothing.
+function UI.ClassesWithOwnLoot(raid, boss)
+    local classIDs = {}
+    if not raid or not boss then return classIDs end
+    for _, item in ipairs(boss.loot or {}) do
+        for _, classID in ipairs(item.classes or item.equipClasses or {}) do
+            classIDs[classID] = true
+        end
     end
-    return classList[1]
+    -- Read the way the token hint reads it: the boss list from the raid's
+    -- own table, the spots from the player's faction half.
+    local vendorInfo = RR:GetTokenVendor(raid)
+    if vendorInfo and vendorInfo.locations
+        and UI.BossInList(raid.tokenVendors.bosses, boss.index, true) then
+        for _, spot in ipairs(vendorInfo.locations) do
+            if spot.byClass and UI.BossInList(spot.bosses, boss.index, true) then
+                for classID in pairs(spot.byClass) do classIDs[classID] = true end
+            end
+        end
+    end
+    return classIDs
 end
 
 -- The player's own class ID. The main-panel summary counts against this
@@ -8214,13 +8238,13 @@ BuildTransmogDetail = function(stepOrCtx)
                 nearName, farName, nearColor, farColor, baseNameColor)
             itemDisplayName = nearName .. " / " .. farName
         end
-        if item.classes then
-            -- Pick the right class name + color for the label. A row serving
-            -- SEVERAL classes takes the one being viewed, not just its first:
-            -- Vault of Archavon and Baradin Hold ship cloth and mail sets
-            -- shared by three classes, so a Mage browsing a Priest/Mage/
-            -- Warlock piece read "(Priest Tier)" whatever the filter said.
-            local rowClassID = UI.PreferredRowClassID(item.classes, playerClassID)
+        if item.classes and #item.classes > 1 then
+            -- One drop for several classes names them all.
+            nameText = pairedNameText
+                or ("|c%s%s|r"):format(baseNameColor, itemDisplayName)
+            table.insert(tagParts, UI.ClassListTag(item.classes))
+        elseif item.classes then
+            local rowClassID = item.classes[1]
             local className, classToken
             if rowClassID == playerClassID then
                 className  = playerClassName
@@ -8304,21 +8328,7 @@ BuildTransmogDetail = function(stepOrCtx)
             -- (the appearance is collectible regardless), so the tag is
             -- what says who actually equips the piece.
             if item.equipClasses then
-                local classTags = {}
-                for _, ecID in ipairs(item.equipClasses) do
-                    local ecName  = (ecID == playerClassID and playerClassName)
-                                    or ClassNameForID(ecID)
-                    local ecToken = (ecID == playerClassID and playerClassToken)
-                                    or CLASS_ID_TO_TOKEN[ecID]
-                    if ecName then
-                        local ecHex = UI.ClassHex(ecToken) or "ffff8000"
-                        table.insert(classTags, ("|c%s%s|r"):format(ecHex, ecName))
-                    end
-                end
-                if #classTags > 0 then
-                    table.insert(tagParts, ("|cffffffff(|r%s|cffffffff)|r"):format(
-                        table.concat(classTags, "|cffffffff, |r")))
-                end
+                table.insert(tagParts, UI.ClassListTag(item.equipClasses))
             end
 
             -- `tokenReward` carries no row tag. It groups the row into the
@@ -9898,9 +9908,9 @@ GetOrCreateTmogWindow = function()
     -- region) aligns. Independent of the dropdowns' indented left edge.
     tmogFrame.contentMargin = 22
 
-    -- Chooses which class's class-gated loot the browser shows: every class by
-    -- localized name in its class color, plus "All classes". Defaults to the
-    -- class being played.
+    -- Chooses which class's class-gated loot the browser shows: "All classes",
+    -- then each class with loot of its own on the boss, by localized name in
+    -- its class color. Defaults to the class being played.
     local ddClass = MakeDD("Class", 110, tmogFrame, RR.L["Class:"])
     ddClass:SetPoint("TOPLEFT", ddBoss, "BOTTOMLEFT", DD_STEP, -2)
     anchorLabel(ddClass)
@@ -10104,13 +10114,20 @@ GetOrCreateTmogWindow = function()
                     browserState.classFilter = 0
                     if tmogFrame.RefreshAll then tmogFrame:RefreshAll() end
                 end)
+            -- The played class and the one being viewed stay listed, so the
+            -- pick always shows and there is a way back to your own class.
+            local offered = UI.ClassesWithOwnLoot(GetBrowserSelection())
+            offered[RR.PlayerClassID() or 0] = true
+            offered[ActiveClassFilter() or 0] = true
             for _, classID in ipairs(CLASS_FILTER_ORDER) do
-                UI.MenuRadio(rootDescription, ClassFilterLabel(classID),
-                    function() return ActiveClassFilter() == classID end,
-                    function()
-                        browserState.classFilter = classID
-                        if tmogFrame.RefreshAll then tmogFrame:RefreshAll() end
-                    end)
+                if offered[classID] then
+                    UI.MenuRadio(rootDescription, ClassFilterLabel(classID),
+                        function() return ActiveClassFilter() == classID end,
+                        function()
+                            browserState.classFilter = classID
+                            if tmogFrame.RefreshAll then tmogFrame:RefreshAll() end
+                        end)
+                end
             end
         end)
         if active == nil then
@@ -11145,45 +11162,10 @@ GetOrCreateTmogWindow = function()
         SaveBrowserState()
     end
 
-    -- The "show all class tier" checkbox and the class dropdown are both
-    -- grayed on bosses with no class-gated loot, so the player sees that the
-    -- control doesn't apply rather than clicking into a no-op.
-    --
-    -- Class-gated means tier tokens in tierSets.tokenSources, OR any row
-    -- carrying `classes` or `equipClasses` -- both are hidden for off-class
-    -- players, so the toggle has to be live for them too.
+    -- The class dropdown is grayed on a boss where no pick would change
+    -- anything.
     tmogFrame.RefreshClassDropdownEnabled = function(self)
-        local raid, boss = GetBrowserSelection()
-        local hasClassFiltered = false
-        if raid and boss then
-            -- Test what the dropdown actually changes: rows it gates, and a
-            -- redemption hint whose cost differs per class. Dropping a tier
-            -- token does NOT imply either -- Temple's Imperial Qiraji weapon
-            -- tokens and Castle Nathria's weapon pools serve every class, so
-            -- rows and hint read the same whichever class is picked.
-            if boss.loot then
-                for _, item in ipairs(boss.loot) do
-                    if item.classes or item.equipClasses then
-                        hasClassFiltered = true
-                        break
-                    end
-                end
-            end
-            -- Read the way the token hint reads it: the boss list from the
-            -- raid's own table, the spots from the player's faction half.
-            local vendorInfo = RR:GetTokenVendor(raid)
-            if not hasClassFiltered and vendorInfo and vendorInfo.locations
-                and UI.BossInList(raid.tokenVendors.bosses, boss.index, true) then
-                for _, spot in ipairs(vendorInfo.locations) do
-                    if spot.byClass
-                        and UI.BossInList(spot.bosses, boss.index, true) then
-                        hasClassFiltered = true
-                        break
-                    end
-                end
-            end
-        end
-        if hasClassFiltered then
+        if next(UI.ClassesWithOwnLoot(GetBrowserSelection())) then
             ddClass:SetEnabled(true)
             ddClass:SetAlpha(1.0)
             if ddClass.label then ddClass.label:SetAlpha(1.0) end

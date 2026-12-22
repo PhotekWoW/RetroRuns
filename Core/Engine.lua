@@ -819,6 +819,7 @@ function RR:MergeScenarioKills()
     if not killed then return false, false end
     local changed = false
     for bossIndex in pairs(killed) do
+        self:NoteKillSeen(bossIndex)
         if not self.state.bossesKilled[bossIndex] then
             self.state.bossesKilled[bossIndex] = true
             changed = true
@@ -2968,6 +2969,15 @@ function RR:BuildEngineProbeLines(opts)
                                 add(("    skippedBosses = %s"):format(
                                     table.concat(indexes, ", ")))
                             end
+                        end
+                        if store.kills then
+                            local kept = {}
+                            for bossIndex, seenAt in pairs(store.kills.bosses) do
+                                kept[#kept + 1] = ("%d (at %s)"):format(bossIndex, tostring(seenAt))
+                            end
+                            table.sort(kept)
+                            add(("    kills kept = %s  copy entered %s"):format(
+                                table.concat(kept, ", "), tostring(store.kills.copyEntered)))
                         end
                         -- Namespaced per-variant progress (current scheme).
                         if store.byVariant then

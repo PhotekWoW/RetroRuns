@@ -324,17 +324,19 @@ local function AddToggle(page, label, indent, getValue, setValue, opts)
     return AddButtonPair(page, label, indent, RR.L["On"], RR.L["Off"], getValue, setValue, opts)
 end
 
-local function AddSlider(page, label, minV, maxV, step, getValue, setValue, formatValue)
+-- indent sets the slider under the row it belongs to; its right end stays put.
+local function AddSlider(page, label, minV, maxV, step, getValue, setValue, formatValue, indent)
+    indent = indent or 0
     local container = CreateFrame("Frame", nil, page)
-    container:SetSize(CONTENT_W, LABELED_H)
-    container:SetPoint("TOPLEFT", 0, pageCursor[page])
+    container:SetSize(CONTENT_W - indent, LABELED_H)
+    container:SetPoint("TOPLEFT", indent, pageCursor[page])
 
     local title = NewText(container, CONTROL_FONT_SIZE, COLOR_LABEL)
     title:SetPoint("TOPLEFT", 0, 0)
 
     local slider = CreateFrame("Slider", nil, container, "OptionsSliderTemplate")
     slider:SetPoint("TOPLEFT", 2, -18)
-    slider:SetWidth(CONTENT_W - 8)
+    slider:SetWidth(CONTENT_W - 8 - indent)
     slider:SetMinMaxValues(minV, maxV)
     slider:SetValueStep(step)
     slider:SetObeyStepOnDrag(false)   -- the thumb glides; the value still steps
@@ -1512,7 +1514,7 @@ AddToggle(pageLocator, RR.L["Minimap Route:"], SUB_INDENT,
         RR:RefreshMinimapRoute()
         if UI.RefreshLocatorSamples then UI.RefreshLocatorSamples() end
     end,
-    { isOperable = RadarEnabled,
+    { isOperable = RadarEnabled, flushChoices = true,
       hintTitle = RR.L["Minimap Route"],
       hint = RR.L["Draws the route on your minimap inside instances, so you can follow it without opening the map. Needs |cffffffffRotate Minimap|r turned |cffffffffoff|r."] })
 
@@ -1537,7 +1539,7 @@ AddToggle(pageLocator, RR.L["Radar Dial:"], SUB_INDENT,
         RR:RefreshRouteDial()
         if UI.RefreshLocatorSamples then UI.RefreshLocatorSamples() end
     end,
-    { isOperable = RadarEnabled,
+    { isOperable = RadarEnabled, flushChoices = true,
       hintTitle = RR.L["Radar Dial"],
       hint = RR.L["Shows a small compass inside instances. The middle arrow is you. Line it up with the outside pointer to point the way. Drag to move it."] })
 
@@ -1567,7 +1569,7 @@ AddSlider(pageLocator, RR.L["Dial Scale"],
         RR:ApplyRouteDialLook()
         RefreshLocatorPreview()
     end,
-    function(value) return string.format("%.2fx", value / 100) end)
+    function(value) return string.format("%.2fx", value / 100) end, SUB_INDENT * 2)
 
 AddSlider(pageLocator, RR.L["Background Opacity"], 0, 100, 5,
     function() return math.floor((RR:GetSetting("routeDialOpacity", 0.5) * 100) + 0.5) end,
@@ -1576,7 +1578,7 @@ AddSlider(pageLocator, RR.L["Background Opacity"], 0, 100, 5,
         RR:ApplyRouteDialLook()
         RefreshLocatorPreview()
     end,
-    function(value) return string.format("%d%%", value) end)
+    function(value) return string.format("%d%%", value) end, SUB_INDENT * 2)
 
 -- The samples' strip runs from the rail's divider to the window's right edge,
 -- so they center between the two.

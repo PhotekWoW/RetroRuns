@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 local ADDON_NAME = "RetroRuns"
-local VERSION    = "3.7.1"
+local VERSION    = "3.7.2"
 
 -------------------------------------------------------------------------------
 -- Namespace
@@ -3382,6 +3382,7 @@ function RR:HandleLocationChange()
             -- context has to wipe it.
             wipe(self.state.bossesKilled)
             wipe(self.state.bossesKilledViaPairOnly)
+            self.state.killsSeen = nil
             wipe(self.state.bossPartialKills)
             wipe(self.state.bossesSkipped)
             self.state.collectedSkipAnswers = {}
@@ -3480,6 +3481,7 @@ function RR:HandleLocationChange()
         -- they enter starts with a clean baseline.
         wipe(self.state.bossesKilled)
         wipe(self.state.bossesKilledViaPairOnly)
+        self.state.killsSeen = nil
         wipe(self.state.bossPartialKills)
         wipe(self.state.bossesSkipped)
         self.state.collectedSkipAnswers = {}
@@ -3668,6 +3670,9 @@ function RR:ManualUnkill(input)
     end
     self.state.bossesKilled[boss.index] = nil
     self.state.bossesKilledViaPairOnly[boss.index] = nil
+    if self.state.killsSeen then self.state.killsSeen[boss.index] = nil end
+    local store = self:GetLockoutStore(false)
+    if store and store.kills then store.kills.bosses[boss.index] = nil end
     self:ComputeNextStep()
     self:Print(("Marked alive: %s"):format(boss.name))
     RR.UI.Update()
@@ -4893,6 +4898,22 @@ if type(_G.ResetInstances) == "function" then
                 :format(cleared, kept))
         end
         RR:AdvanceInstanceGeneration()
+    end)
+end
+
+-- The game asking to save the player to an instance already in progress: the
+-- bosses it counts dead go to the zone log.
+if type(_G.ShowInstanceLockDialog) == "function" then
+    hooksecurefunc("ShowInstanceLockDialog", function()
+        if not GetInstanceLockTimeRemaining then return end
+        local _, extending, total, completed = GetInstanceLockTimeRemaining()
+        local dead = {}
+        for encounterIndex = 1, (GetInstanceLockTimeRemainingEncounter and total or 0) do
+            local encounterName, _, isKilled = GetInstanceLockTimeRemainingEncounter(encounterIndex)
+            if isKilled then dead[#dead + 1] = tostring(encounterName) end
+        end
+        RR:ZoneLog(("instance lock question: %s/%s dead extending=%s [%s]"):format(
+            tostring(completed), tostring(total), tostring(extending), table.concat(dead, ", ")))
     end)
 end
 

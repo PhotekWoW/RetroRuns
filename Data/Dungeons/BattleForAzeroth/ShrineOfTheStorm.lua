@@ -6,6 +6,9 @@
 
 RetroRuns_DungeonData = RetroRuns_DungeonData or {}
 
+-- The guide inside differs by faction; the path is the same.
+local isHorde = (UnitFactionGroup and UnitFactionGroup("player")) == "Horde"
+
 RetroRuns_DungeonData[1036] = {
     kind              = "dungeon",
     instanceID        = 1864,
@@ -15,6 +18,7 @@ RetroRuns_DungeonData[1036] = {
     difficultyModel   = "dungeonTiered",
     availableDifficulties = { 14, 15, 16 },
     patch             = "8.0.1",
+    routedIn          = "3.7.2",
     timewalking       = true,
 
     entrance = {
@@ -59,6 +63,8 @@ RetroRuns_DungeonData[1036] = {
                 { id = 159359, slot = "Legs", name = "Sea Priest's Greaves", sources = { [14]=95132, [15]=95844, [16]=95845 } },
                 { id = 158371, slot = "Two-Hand", name = "Seabreeze", sources = { [14]=94384, [15]=94385, [16]=94386 } },
                 { id = 159426, slot = "Waist", name = "Belt of the Unrelenting Gale", sources = { [14]=95225, [15]=95226, [16]=95674 } },
+                -- Teaches seven looks at once; the robe's stands for them all.
+                { id = 162598, slot = "Chest", name = "Ensemble: Vestments of the Tidesages", sources = { [16]=98553 }, classes = { 5, 8, 9 } },
             },
         },
         {
@@ -67,6 +73,7 @@ RetroRuns_DungeonData[1036] = {
             journalEncounterID = 2155,
             dungeonEncounterID = 2132,
             achievements       = {
+                { id = 12600, name = "Breath of the Shrine", meta = true, soloable = "yes" },
                 { id = 12601, name = "The Void Lies Sleeping", meta = true, soloable = "yes" },
             },
             loot = {
@@ -76,6 +83,8 @@ RetroRuns_DungeonData[1036] = {
                 { id = 159646, slot = "Weapon", name = "Aq'mar, the Tidecaller", sources = { [14]=95431, [15]=95513, [16]=95514 } },
                 { id = 159364, slot = "Wrist", name = "Bindings of the Calling Depths", sources = { [14]=95139, [15]=95140, [16]=95847 } },
                 { id = 159308, slot = "Wrist", name = "Bracers of the Sacred Fleet", sources = { [14]=95065, [15]=95066, [16]=98453 } },
+                -- Teaches seven looks at once; the robe's stands for them all.
+                { id = 162598, slot = "Chest", name = "Ensemble: Vestments of the Tidesages", sources = { [16]=98553 }, classes = { 5, 8, 9 } },
             },
         },
         {
@@ -85,7 +94,6 @@ RetroRuns_DungeonData[1036] = {
             dungeonEncounterID = 2133,
             achievements       = {
                 { id = 12602, name = "Trust No One", meta = true, soloable = "yes" },
-                { id = 12600, name = "Breath of the Shrine", meta = true, soloable = "yes" },
             },
             loot = {
                 { id = 159408, slot = "Chest", name = "Chestguard of the Deep Denizen", sources = { [14]=95197, [15]=95198, [16]=95666 }, twSource = 287945 },
@@ -101,6 +109,130 @@ RetroRuns_DungeonData[1036] = {
             },
             specialLoot = {
                 { id = 245681, kind = "decor", name = "Tidesage's Fireplace", decorID = 1880 },
+            },
+        },
+    },
+
+    exitNote    = isHorde
+        and "After some dialog, ^Rexxar^ will appear. Talk to him to exit."
+        or  "After some dialog, ^Brother Pike^ will appear. Talk to him to exit.",
+    minExitNote = isHorde
+        and "After dialog, talk to Rexxar to exit"
+        or  "After dialog, talk to Brother Pike to exit",
+
+    routing = {
+        -- 1. Aqu'sirr (boss 1).
+        {
+            step      = 1,
+            priority  = 1,
+            bossIndex = 1,
+            title     = "Aqu'sirr",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1039 },
+                    kind    = "path",
+                    note    = "After zoning in, go down the stairs and west to trigger some dialog before facing ^Aqu'sirr^.",
+                    minNote = "Southwest to Aqu'sirr",
+                    points  = {
+                        { 0.478, 0.081 },
+                        { 0.504, 0.125 },
+                        { 0.504, 0.173 },
+                        { 0.477, 0.174 },
+                        { 0.473, 0.202 },
+                        { 0.482, 0.239 },
+                        { 0.503, 0.284 },
+                        { 0.502, 0.324 },
+                        { 0.451, 0.347 },
+                        { 0.457, 0.373 },
+                    },
+                },
+            },
+        },
+        -- 2. Tidesage Council (boss 2).
+        {
+            step      = 2,
+            priority  = 1,
+            bossIndex = 2,
+            title     = "Tidesage Council",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1039 },
+                    kind    = "path",
+                    note    = "After defeating ^Aqu'sirr^, go northwest through the ^Tidewater Sanctum^. Continue ahead until you reach ^Tidesage Council^.",
+                    minNote = "Northwest path towards Tidesage Council",
+                    points  = {
+                        { 0.435, 0.374 },
+                        { 0.394, 0.323 },
+                        { 0.389, 0.280 },
+                        { 0.398, 0.259 },
+                        { 0.386, 0.246 },
+                        { 0.378, 0.222 },
+                        { 0.310, 0.344 },
+                        { 0.296, 0.373 },
+                        { 0.290, 0.398 },
+                        { 0.269, 0.403 },
+                    },
+                },
+            },
+        },
+        -- 3. Lord Stormsong (boss 3).
+        {
+            step      = 3,
+            priority  = 1,
+            bossIndex = 3,
+            title     = "Lord Stormsong",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1039 },
+                    kind    = "path",
+                    note    = "After killing the ^Tidesage Council^, go south and cross the bridge pathway into ^Storm's End^.",
+                    minNote = "South into Storm's End",
+                    points  = {
+                        { 0.256, 0.434 },
+                        { 0.285, 0.462 },
+                        { 0.336, 0.520 },
+                        { 0.341, 0.560 },
+                        { 0.313, 0.621 },
+                        { 0.550, 0.807 },
+                    },
+                },
+                {
+                    when    = { mapID = 1040 },
+                    kind    = "path",
+                    note    = "Continue straight ahead to trigger a dialog, and then defeat ^Lord Stormsong^.",
+                    minNote = "Ahead to Lord Stormsong",
+                    points  = {
+                        { 0.213, 0.387 },
+                        { 0.379, 0.520 },
+                    },
+                },
+            },
+        },
+        -- 4. Vol'zith the Whisperer (boss 4).
+        {
+            step      = 4,
+            priority  = 1,
+            bossIndex = 4,
+            title     = "Vol'zith the Whisperer",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 1040 },
+                    kind    = "path",
+                    note    = "After defeating ^Lord Stormsong^, jump in the water behind him and swim through the path until you resurface to find ^Vol'zith the Whisperer^.",
+                    minNote = "Jump in water, swim to Vol'zith",
+                    points  = {
+                        { 0.415, 0.590 },
+                        { 0.416, 0.648 },
+                        { 0.443, 0.718 },
+                        { 0.495, 0.752 },
+                        { 0.547, 0.709 },
+                        { 0.680, 0.388 },
+                    },
+                },
             },
         },
     },

@@ -2,6 +2,19 @@
 
 All notable changes to RetroRuns are documented here.
 
+## [3.7.2] - 2026-12-22
+
+### Added
+- **Shrine of the Storm (BfA) is routed, for both factions.** Its Transmog page also lists the Vestments of the Tidesages, a Mythic outfit for Priests, Mages and Warlocks.
+- **More Custom Picker Art.** Legion and Battle for Azeroth instances now have their own art at their entrances.
+- **RetroRuns now falls under the WoW Addon Category "Dungeons & Raids".**
+
+### Changed
+- **The class filter in the Transmog window only lists classes with something to collect from that boss.** Your own class always stays in the list.
+
+### Fixed
+- **Reloading no longer sends you back to a boss you already killed.** This could happen when the game's own lockout lost track of a kill. The route now remembers it until that lockout resets.
+
 ## [3.7.1] - 2026-12-19
 
 ### Added

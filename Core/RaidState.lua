@@ -16,6 +16,42 @@ local function KillSetSummary(killSet)
     return ("%d:[%s]"):format(#list, table.concat(list, ","))
 end
 
+-- Adds the kills kept with this lockout to the ones its saved row lists, and
+-- keeps any new ones: the row can lose a boss that is still dead. A boss the
+-- row has listed is kept until the lockout ends, one it never listed only
+-- for this copy of the instance. Each kill carries the difficulty it was
+-- seen at, 0 for one known only from the shared-lockout sibling's row.
+function RR:MergeLockoutKills(newKilled, newFromExactRow)
+    local history = RetroRunsDB and RetroRunsDB.instanceHistory
+    local slot = history and history[self.state.instanceSlotKey or ""]
+    local store = slot and self:GetLockoutStore(self.state.loadedRaidKey ~= nil)
+    if not store then return end
+    local difficultyID = self.state.currentDifficultyID
+    local kept = store.kills
+    if not kept or kept.copyEntered ~= slot.create then
+        local listed = kept and kept.listed or {}
+        local carried = {}
+        for bossIndex in pairs(listed) do carried[bossIndex] = kept.bosses[bossIndex] end
+        kept = { copyEntered = slot.create, bosses = carried, listed = listed }
+    end
+    kept.listed = kept.listed or {}
+    local bosses = kept.bosses
+    for bossIndex in pairs(newKilled) do
+        bosses[bossIndex] = newFromExactRow[bossIndex] and difficultyID
+            or bosses[bossIndex] or 0
+        kept.listed[bossIndex] = true
+    end
+    for bossIndex in pairs(self.state.killsSeen or {}) do
+        bosses[bossIndex] = difficultyID
+    end
+    if next(bosses) == nil then return end
+    store.kills = kept
+    for bossIndex, seenAt in pairs(bosses) do
+        newKilled[bossIndex] = true
+        if seenAt == difficultyID then newFromExactRow[bossIndex] = true end
+    end
+end
+
 -- requestRaidInfo = true  : also calls RequestRaidInfo() to ask the server
 --                            for fresh data. Use on zone change / load only.
 -- requestRaidInfo = false : reads current cached saved-instance data only.
@@ -43,6 +79,7 @@ function RR:SyncFromSavedRaidInfo(requestRaidInfo)
     if not self.currentRaid then
         wipe(self.state.bossesKilled)
         wipe(self.state.bossesKilledViaPairOnly)
+        self.state.killsSeen = nil
         wipe(self.state.bossPartialKills)
         wipe(self.state.bossesSkipped)
         self.state.collectedSkipAnswers = {}
@@ -64,10 +101,11 @@ function RR:SyncFromSavedRaidInfo(requestRaidInfo)
     -- difficulty's pill).
     local newKilled       = {}
     local newFromExactRow = {}
+    local activeLockoutId
     -- A loot-only lockout says nothing about which bosses stand in this copy.
     local numSaved  = self:IsLootOnlyLockout() and 0 or GetNumSavedInstances()
     for i = 1, numSaved do
-        local _, _, reset, difficultyId, locked, _, _, isRaid,
+        local _, lockoutId, reset, difficultyId, locked, _, _, isRaid,
               _, _, numEncounters, _, _, instanceID = GetSavedInstanceInfo(i)
 
         -- Only read kills from an ACTIVE lockout. GetSavedInstanceInfo keeps
@@ -91,6 +129,7 @@ function RR:SyncFromSavedRaidInfo(requestRaidInfo)
             and instanceID == self.currentRaid.instanceID
             and self:SavedRowMatchesActiveLockout(difficultyId) then
             local rowIsExact = (difficultyId == self.state.currentDifficultyID)
+            if rowIsExact or not activeLockoutId then activeLockoutId = lockoutId end
             for e = 1, numEncounters do
                 local bossName, _, isKilled = GetSavedInstanceEncounterInfo(i, e)
                 if bossName and isKilled then
@@ -119,6 +158,10 @@ function RR:SyncFromSavedRaidInfo(requestRaidInfo)
                 end
             end
         end
+    end
+
+    if activeLockoutId and activeLockoutId == self:GetRunLockoutId() then
+        self:MergeLockoutKills(newKilled, newFromExactRow)
     end
 
     -- Compare to current state. Two passes:

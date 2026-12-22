@@ -93,6 +93,7 @@ local LAYOUT = {
 -- with the atlas sizes those need. Other expansions draw the above.
 -- A set with swordTuck draws its side spikes as swords, one size on every
 -- row: swordY is their top below the plate's, swordTuck their hilt's overlap.
+-- A set with barCapRight has its own right end; the others mirror the left.
 local function ArtSet(suffix, layout, pieces, atlasSizes)
     local atlas = {}
     for name, base in pairs(ATLAS) do
@@ -170,6 +171,42 @@ local ART_SETS = {
         plateBeam  = { "plate", 629, 190, 299, 36 },
         plateSword = { "plate", 0, 192, 384, 84 },
     }, { plate = { 1024, 512 } }),
+    ["Battle for Azeroth"] = ArtSet("-BfA", {
+        crestAbove = 67, plateTitleTop = 48, plateLineBottom = 152,
+        wingRunStart = 278, wingRunEnd = 334,
+        plateToBar = 8, capInset = 226, selRaise = 33, gemTop = -18,
+        swordY = 72, swordTuck = 26,
+    }, {
+        barCap      = { "bar", 0, 0, 224, 249 },
+        barCapRight = { "bar", 228, 0, 224, 249 },
+        barBand     = { "bar", 456, 0, 472, 249 },
+        plainBand   = { "tabs", 70, 0, 198, 170 },
+        selEnd      = { "tabs", 414, 0, 130, 210 },
+        selBand     = { "tabs", 548, 0, 86, 210 },
+        gem         = { "tabs", 862, 0, 84, 84 },
+        plateWing   = { "plate", 0, 0, 365, 178 },
+        plateBand   = { "plate", 369, 0, 256, 178 },
+        plateBeam   = { "plate", 629, 0, 323, 32 },
+        plateSword  = { "plate", 0, 182, 356, 36 },
+    }, { bar = { 1024, 256 } }),
+    ["Legion"] = ArtSet("-Legion", {
+        crestAbove = 66, plateTitleTop = 49, plateLineBottom = 156,
+        wingRunStart = 278, wingRunEnd = 334,
+        plateToBar = 8, capInset = 230, gemTop = -18,
+        swordY = 73, swordTuck = 12,
+    }, {
+        barCap      = { "bar", 0, 0, 227, 253 },
+        barCapRight = { "bar", 231, 0, 227, 253 },
+        barBand     = { "bar", 462, 0, 472, 253 },
+        plainBand   = { "tabs", 70, 0, 198, 170 },
+        selEnd      = { "tabs", 414, 0, 130, 210 },
+        selBand     = { "tabs", 548, 0, 86, 210 },
+        gem         = { "tabs", 862, 0, 84, 84 },
+        plateWing   = { "plate", 0, 0, 365, 182 },
+        plateBand   = { "plate", 369, 0, 256, 182 },
+        plateBeam   = { "plate", 629, 0, 321, 32 },
+        plateSword  = { "plate", 0, 186, 338, 36 },
+    }, { bar = { 1024, 256 } }),
 }
 local SELECT_FADE = 0.25
 local GEM_LOW_ALPHA, GEM_HALF_PERIOD = 0.35, 1.4
@@ -687,8 +724,9 @@ local function DrawRowArt(frame, layout, y, center)
     DrawPiece(row.bar[1], frame, art, "barCap", barLeft, barTop)
     DrawPiece(row.bar[2], frame, art, "barBand", barLeft + capWidth, barTop,
         layout.barWidth - 2 * capWidth)
-    DrawPiece(row.bar[3], frame, art, "barCap", barLeft + layout.barWidth - capWidth, barTop,
-        nil, true)
+    local ownRight = pieces.barCapRight ~= nil
+    DrawPiece(row.bar[3], frame, art, ownRight and "barCapRight" or "barCap",
+        barLeft + layout.barWidth - capWidth, barTop, nil, not ownRight)
 
     -- The name hangs from the plate's top, the expansion line stands on the
     -- lowered middle's floor; a name alone sits midway between them.

@@ -1288,10 +1288,18 @@ function RR:IsBossKilled(index)
     return self.state.bossesKilled[index] == true
 end
 
+-- A kill this session saw happen, kept with the lockout at the next sync.
+function RR:NoteKillSeen(bossIndex)
+    if self.state.testMode then return end
+    self.state.killsSeen = self.state.killsSeen or {}
+    self.state.killsSeen[bossIndex] = true
+end
+
 function RR:MarkBossKilled(boss)
     if not boss then return end
     self.state.bossesKilled[boss.index] = true
     self.state.bossesKilledViaPairOnly[boss.index] = nil
+    self:NoteKillSeen(boss.index)
     -- An instance the server does not save carries no other record of this
     -- kill, so it is written down here rather than at a later checkpoint --
     -- the client can stop at any moment.
@@ -1325,6 +1333,7 @@ end
 function RR:ClearBossState()
     wipe(self.state.bossesKilled)
     wipe(self.state.bossesKilledViaPairOnly)
+    self.state.killsSeen = nil
     wipe(self.state.bossPartialKills)
     wipe(self.state.bossesSkipped)
     self.state.collectedSkipAnswers = {}
