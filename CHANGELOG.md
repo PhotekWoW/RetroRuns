@@ -2,6 +2,22 @@
 
 All notable changes to RetroRuns are documented here.
 
+## [3.7.3] - 2026-12-25
+
+### Added
+- **Freehold (BfA) is routed.** The Ring of Booty is optional, and the route leaves it out once you have everything from it.
+
+### Changed
+- **RetroRuns takes up half the disk space.** The Picker's art looks the same, but restart the game after updating or it may not show.
+- **The Picker hides during pet battles.**
+
+### Fixed
+- **The Radar no longer stops working after you zone in.** An error on the way into an instance could leave it dead until the next loading screen.
+- **The Radar works on very large maps.** It could never find you on the way to Fyrakk in Amirdrassil, or on the Zandalar map in Battle of Dazar'alor.
+- **Reloading no longer brings back a step you already finished.** This affected nine bosses, including both later bosses of The Steamvault.
+- **Icecrown Citadel points Horde players to the right spot for Saurfang.** The marker was 88 yards off.
+- **The Picker highlights your current difficulty** even if you haven't chosen one yet.
+
 ## [3.7.2] - 2026-12-22
 
 ### Added

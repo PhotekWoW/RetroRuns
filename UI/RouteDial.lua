@@ -782,7 +782,7 @@ Tick = function(token)
     -- Hidden when the game is not answering at all; a boss fight only holds it.
     if not following or (Locator.Down() and not Locator.Paused()) then
         HideDial()
-        state.floor = nil
+        state.floor, state.box = nil, nil
         return Schedule(token, IsInInstance() and ACTIVE_SECONDS or IDLE_SECONDS)
     end
     state.fighting = Locator.Paused()
@@ -815,7 +815,7 @@ end
 function RR:RefreshRouteDial()
     state.token = state.token + 1
     HideDial()
-    state.floor = nil
+    state.floor, state.box = nil, nil
     if self:GetSetting("radarEnabled", true) ~= false and self:GetSetting("routeDial", true) then
         Tick(state.token)
     else

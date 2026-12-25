@@ -8,7 +8,7 @@ Zone into an old raid or dungeon and RetroRuns guides you boss by boss to the en
 
 **Raids:** all 51 legacy raids, Classic through Dragonflight, with full step-by-step routing.
 
-**Dungeons:** 101 of the 123 legacy dungeons are fully routed so far:
+**Dungeons:** 102 of the 123 legacy dungeons are fully routed so far:
 
 * Classic: all 18
 * The Burning Crusade: all 16
@@ -17,7 +17,7 @@ Zone into an old raid or dungeon and RetroRuns guides you boss by boss to the en
 * Mists of Pandaria: all 9
 * Warlords of Draenor: all 8
 * Legion: all 13
-* Battle for Azeroth: 7 of 11
+* Battle for Azeroth: 8 of 11
 
 The rest, from Battle for Azeroth through Dragonflight, already show their bosses, loot and entrances in the transmog browser. Routes for them are on the way.
 
@@ -93,7 +93,7 @@ Main commands, type in chat:
 
 ## Status
 
-Version **3.7.2**
+Version **3.7.3**
 
 ## Reporting bugs / requesting features
 

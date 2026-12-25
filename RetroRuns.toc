@@ -29,7 +29,7 @@
 ## Category-koKR: 던전 및 공격대
 ## Category-itIT: Spedizioni e incursioni
 ## Author: Photek
-## Version: 3.7.2
+## Version: 3.7.3
 ## X-License: All Rights Reserved
 ## SavedVariables: RetroRunsDB, RetroRunsDebug
 ## IconTexture: Interface\AddOns\RetroRuns\Media\Icons\MinimapIcon
@@ -222,15 +222,15 @@ Data\Dungeons\Dragonflight\UldamanLegacyOfTyr.lua
 # ── Core ──────────────────────────────────────────────────────────────────────
 Core\Core.lua
 Locales\enUS.lua
-Locales\esES.lua
-Locales\deDE.lua
-Locales\frFR.lua
-Locales\ruRU.lua
-Locales\zhCN.lua
-Locales\ptBR.lua
-Locales\zhTW.lua
-Locales\koKR.lua
-Locales\itIT.lua
+Locales\esES.lua [AllowLoadTextLocale esES, esMX]
+Locales\deDE.lua [AllowLoadTextLocale deDE]
+Locales\frFR.lua [AllowLoadTextLocale frFR]
+Locales\ruRU.lua [AllowLoadTextLocale ruRU]
+Locales\zhCN.lua [AllowLoadTextLocale zhCN]
+Locales\ptBR.lua [AllowLoadTextLocale ptBR]
+Locales\zhTW.lua [AllowLoadTextLocale zhTW]
+Locales\koKR.lua [AllowLoadTextLocale koKR]
+Locales\itIT.lua [AllowLoadTextLocale itIT]
 Locales\Apply.lua
 Core\Navigation.lua
 Core\Engine.lua

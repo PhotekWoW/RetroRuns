@@ -60,13 +60,17 @@ function Picker.Options(instance)
     return options
 end
 
+-- A difficulty setting, or Normal's id where none has been picked.
+local function SettingOr(normalID, readSetting)
+    local id = readSetting and readSetting()
+    return (id and id ~= 0) and id or normalID
+end
+
 -- The difficulty the game will use at a door of this kind. Legacy raids
 -- combine the raid setting (Normal or Heroic) with the legacy size.
 function Picker.CurrentDifficulty(kind)
-    if kind == "dungeon" then
-        return GetDungeonDifficultyID and GetDungeonDifficultyID()
-    end
-    local raidID = GetRaidDifficultyID and GetRaidDifficultyID()
+    if kind == "dungeon" then return SettingOr(1, GetDungeonDifficultyID) end
+    local raidID = SettingOr(14, GetRaidDifficultyID)
     if kind == "raid" then return raidID end
     local size = GetLegacyRaidDifficultyID and GetLegacyRaidDifficultyID() or 3
     if size == 5 or size == 6 then size = size - 2 end
@@ -208,12 +212,17 @@ local function SameKeys(a, b)
     return true
 end
 
--- Runs on the heartbeat: shows the bar at an entrance, hides it elsewhere.
+local function InPetBattle()
+    return C_PetBattles ~= nil and C_PetBattles.IsInBattle() == true
+end
+
+-- Runs on the heartbeat: shows the bar at an entrance, hides it elsewhere
+-- and during a pet battle.
 function RR:PickerTick()
     local bar = self.UI and self.UI.PickerBar
     if not bar then return end
     local hits
-    if self:GetSetting("pickerEnabled", true) and not IsInInstance() then
+    if self:GetSetting("pickerEnabled", true) and not IsInInstance() and not InPetBattle() then
         local ok, continentID, x, y = pcall(PlayerWorldPosition)
         if ok and continentID then
             hits = Picker.InRange(Picker.EntranceIndex(), continentID, x, y, Picker.showing)

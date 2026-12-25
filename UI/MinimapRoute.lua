@@ -630,7 +630,7 @@ Tick = function(token)
     if not following then
         HideLayer()
         NoteRotation(instanceMapID)
-        route.floor = nil
+        route.floor, route.box = nil, nil
         return Schedule(token, IsInInstance() and ACTIVE_SECONDS or IDLE_SECONDS)
     end
     if not route.readyNoted then
@@ -660,7 +660,7 @@ end
 function RR:RefreshMinimapRoute()
     route.token = route.token + 1
     HideLayer()
-    route.floor = nil
+    route.floor, route.box = nil, nil
     route.refreshedAt = GetTime()
     route.graceUntil = route.refreshedAt + GRACE_SECONDS
     route.readyNoted, route.drawnNoted = nil, nil

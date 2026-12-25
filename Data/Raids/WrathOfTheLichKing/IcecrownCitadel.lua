@@ -1328,7 +1328,7 @@ RetroRuns_Data[631] = {
                     note        = "Talk to ^High Overlord Saurfang^ after you exit the ship. This will start some dialog which leads to the battle with ^Deathbringer Saurfang^.",
                     minNote     = "Talk to Saurfang",
                     points      = {
-                        { 0.513, 0.811 },
+                        { 0.4560, 0.7207 },
                     },
                 },
             },

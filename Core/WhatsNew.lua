@@ -26,6 +26,35 @@
 local RR = RetroRuns
 RR.WhatsNew = {
 {
+    version  = "3.7.3",
+    date     = "2026-12-25",
+    sections = {
+        {
+            heading = "Added",
+            bullets = {
+                "**Freehold (BfA) is routed.** The Ring of Booty is optional, and the route leaves it out once you have everything from it.",
+            },
+        },
+        {
+            heading = "Changed",
+            bullets = {
+                "**RetroRuns takes up half the disk space.** The Picker's art looks the same, but restart the game after updating or it may not show.",
+                "**The Picker hides during pet battles.**",
+            },
+        },
+        {
+            heading = "Fixed",
+            bullets = {
+                "**The Radar no longer stops working after you zone in.** An error on the way into an instance could leave it dead until the next loading screen.",
+                "**The Radar works on very large maps.** It could never find you on the way to Fyrakk in Amirdrassil, or on the Zandalar map in Battle of Dazar'alor.",
+                "**Reloading no longer brings back a step you already finished.** This affected nine bosses, including both later bosses of The Steamvault.",
+                "**Icecrown Citadel points Horde players to the right spot for Saurfang.** The marker was 88 yards off.",
+                "**The Picker highlights your current difficulty** even if you haven't chosen one yet.",
+            },
+        },
+    },
+},
+{
     version  = "3.7.2",
     date     = "2026-12-22",
     sections = {
@@ -129,34 +158,6 @@ RR.WhatsNew = {
             heading = "Fixed",
             bullets = {
                 "**The Live Preview in the Picker settings keeps its size when you press Reset Here.**",
-            },
-        },
-    },
-},
-{
-    version  = "3.6.2",
-    date     = "2026-12-11",
-    sections = {
-        {
-            heading = "Added",
-            bullets = {
-                "**The Underrot (BfA) is routed.**",
-                "**Customize your own route colors.** The Map settings page now lets you customize the colors of the route line and arrow on the map. Choose from a list of presets or customize your own.",
-                "**See where you've been.** When you finish a map segment, the lines fade to gray instead of disappearing. Helpful for seeing where you've already been or re-tracing your steps!",
-                "**Pulsing route arrows on the map.** A pulse runs along the route in the direction of travel. Turn it off with Animated Map Lines on the Map settings page.",
-            },
-        },
-        {
-            heading = "Changed",
-            bullets = {
-                "**The Toaster stays off in Timewalking and holiday boss queues.** Blizzard's own loot popups and boss banner show there instead.",
-                "**Zygor Integration Quality of Life Improvements.**\n    - Due to recent Zygor changes, manual Zygor routes initiated from our plane icons would disappear at loading screens. We handle it now.\n    - Zygor hides their 'hidearrowwithguide' setting so their arrow would never show with the Zygor UI closed. We now detect this scenario and automatically adjust the hidden setting as needed to work around it.\n    - Zygor would continue showing the arrow after zoning into an instance when setting a manual waypoint. We handle that now, too.",
-            },
-        },
-        {
-            heading = "Fixed",
-            bullets = {
-                "**The loot summary shows every item in its quality color again.** New appearances and special loot in the expanded list no longer show in white.",
             },
         },
     },

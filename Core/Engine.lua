@@ -2345,12 +2345,12 @@ function RR:AdvanceProgress(event, eventData)
     local oldProgress = self:GetProgress(stepIndex)
 
     -- An event is a fact about the run, not about where the player stands:
-    -- Arthas's line outside Stratholme opens the seg inside it. Record any
-    -- later gate this event satisfies, so the walk can cross it once the
-    -- player reaches that seg's map.
+    -- Arthas's line outside Stratholme opens the seg inside it. Record this
+    -- seg's own gate and any later one the event satisfies, so a reload keeps
+    -- the first and the walk can cross the rest on their own maps.
     if event == "npc-dialog" or event == "encounter-end"
         or event == "quest-turned-in" then
-        for i = oldProgress + 1, #step.segments do
+        for i = oldProgress, #step.segments do
             local seg = step.segments[i]
             if seg and seg.triggeredBy
                 and (seg.triggeredBy.dialog or seg.triggeredBy.encounter

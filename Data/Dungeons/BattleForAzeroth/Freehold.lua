@@ -15,6 +15,7 @@ RetroRuns_DungeonData[1001] = {
     difficultyModel   = "dungeonTiered",
     availableDifficulties = { 14, 15, 16 },
     patch             = "8.0.1",
+    routedIn          = "3.7.3",
     timewalking       = true,
 
     entrance = {
@@ -75,6 +76,7 @@ RetroRuns_DungeonData[1001] = {
             name               = "Ring of Booty",
             journalEncounterID = 2094,
             dungeonEncounterID = 2095,
+            soloTip            = "When the greased pig is thrown in, keep clicking it until you catch it. Then defeat ^Ludwig Von Tortollan^ and ^Trothak^.",
             achievements       = {
             },
             loot = {
@@ -111,7 +113,132 @@ RetroRuns_DungeonData[1001] = {
             },
             specialLoot = {
                 { id = 246421, kind = "decor", name = "Stolen Ironforge Seat", decorID = 2238 },
-                { id = 159842, kind = "mount", name = "Sharkbait's Favorite Crackers" },
+                { id = 159842, kind = "mount", name = "Sharkbait's Favorite Crackers", mythicOnly = true },
+            },
+        },
+    },
+
+    exitNote    = "Talk to ^Flynn Fairwind^ to exit.",
+    minExitNote = "Talk to Flynn to exit",
+
+    routing = {
+        -- 1. Skycap'n Kragg (boss 1).
+        {
+            step      = 1,
+            priority  = 1,
+            bossIndex = 1,
+            title     = "Skycap'n Kragg",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 936 },
+                    kind    = "path",
+                    note    = "After zoning in, follow the path south through ^Smuggler's Run^ until you reach ^Skycap'n Kragg^.",
+                    minNote = "South to Skycap'n Kragg",
+                    points  = {
+                        { 0.707, 0.370 },
+                        { 0.697, 0.382 },
+                        { 0.688, 0.409 },
+                        { 0.688, 0.436 },
+                        { 0.700, 0.449 },
+                        { 0.705, 0.455 },
+                        { 0.710, 0.482 },
+                        { 0.724, 0.506 },
+                        { 0.722, 0.548 },
+                    },
+                },
+            },
+        },
+        -- 2. Council o' Captains (boss 2), over the bridge.
+        {
+            step      = 2,
+            priority  = 1,
+            bossIndex = 2,
+            title     = "Council o' Captains",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 936 },
+                    kind    = "path",
+                    note    = "After defeating ^Skycap'n Kragg^, cross the bridge to the west into ^The Rum Quarter^, then follow the path northwest to ^Council o' Captains^.",
+                    minNote = "West bridge to Council",
+                    points  = {
+                        { 0.685, 0.586 },
+                        { 0.638, 0.571 },
+                        { 0.534, 0.692 },
+                        { 0.510, 0.709 },
+                        { 0.474, 0.719 },
+                        { 0.466, 0.677 },
+                        { 0.455, 0.644 },
+                    },
+                },
+            },
+        },
+        -- 3. Ring of Booty (boss 3). Optional, and left out once nothing is
+        -- left to collect.
+        {
+            step      = 3,
+            priority  = 1,
+            bossIndex = 3,
+            optional  = true,
+            skipWhenCollected = true,
+            title     = "Ring of Booty",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 936 },
+                    kind    = "path",
+                    note    = "After defeating ^Council o' Captains^, take the path west to reach the ^Ring of Booty^. Talk to ^Davey \"Two Eyes\"^ to begin the encounter.",
+                    minNote = "West to Ring of Booty",
+                    points  = {
+                        { 0.430, 0.640 },
+                        { 0.409, 0.644 },
+                        { 0.389, 0.643 },
+                        { 0.373, 0.641 },
+                        { 0.351, 0.633 },
+                        { 0.340, 0.648 },
+                        { 0.320, 0.646 },
+                    },
+                },
+            },
+        },
+        -- 4. Harlan Sweete (boss 4), over the north bridge.
+        {
+            step      = 4,
+            priority  = 1,
+            bossIndex = 4,
+            title     = "Harlan Sweete",
+            requires  = { },
+            segments  = {
+                {
+                    when         = { mapID = 936 },
+                    kind         = "path",
+                    note         = "After completing the ^Ring of Booty^, backtrack east and take the small path up the hill on your left. Cross the long bridge north to reach ^Harlan Sweete^.",
+                    minNote      = "East, north bridge to Harlan",
+                    skipWhenBoss = 3,
+                    skipNote     = "After defeating ^Council o' Captains^, take the path west, then the small path up the hill on your right. Cross the long bridge north to reach ^Harlan Sweete^.",
+                    skipMinNote  = "West, north bridge to Harlan",
+                    points       = {
+                        { 0.320, 0.646 },
+                        { 0.340, 0.648 },
+                        { 0.351, 0.633 },
+                        { 0.373, 0.641 },
+                        { 0.386, 0.640 },
+                        { 0.390, 0.625 },
+                        { 0.391, 0.610 },
+                        { 0.396, 0.587 },
+                        { 0.397, 0.397 },
+                        { 0.397, 0.333 },
+                        { 0.387, 0.335 },
+                    },
+                    skipPoints   = {
+                        { 0.430, 0.640 },
+                        { 0.396, 0.587 },
+                        { 0.397, 0.397 },
+                        { 0.397, 0.333 },
+                        { 0.387, 0.335 },
+                    },
+                },
             },
         },
     },

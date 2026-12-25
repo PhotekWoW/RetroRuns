@@ -708,7 +708,7 @@ RetroRuns_Data[2549] = {
                     mapLabelPos     = "above",
                     mapLabelPulse   = true,
                     points          = {
-                        { 0.469, 0.326 },
+                        { 0.4745, 0.3208 },
                     },
                 },
                 {
@@ -869,7 +869,7 @@ RetroRuns_Data[2549] = {
                     mapLabelPos     = "above",
                     mapLabelPulse   = true,
                     points          = {
-                        { 0.469, 0.326 },
+                        { 0.4745, 0.3208 },
                     },
                 },
                 {
@@ -1173,7 +1173,7 @@ RetroRuns_Data[2549] = {
                             mapLabelPos     = "above",
                             mapLabelPulse   = true,
                             points          = {
-                                { 0.469, 0.326 },
+                                { 0.4745, 0.3208 },
                             },
                         },
                         {

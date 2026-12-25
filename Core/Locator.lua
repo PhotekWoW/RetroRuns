@@ -352,8 +352,11 @@ local function ReadRows(pointerX, pointerY)
     local x, doubtX = ReadRow(rows.x, rows.count, pointerX - rows.pointerX)
     local y, doubtY = ReadRow(rows.y, rows.count, rows.pointerY - pointerY)
     rows.doubtX, rows.doubtY = doubtX, doubtY
+    -- Half a step is the least doubt a row can have, however wide the floor.
+    local least = ROW_STEP / 2 / ROW_FRAME
     local lost = x ~= nil and y ~= nil
-        and (doubtX * watch.yardsAcross > ROW_DOUBT_YARDS or doubtY * watch.yardsDown > ROW_DOUBT_YARDS)
+        and ((doubtX > least and doubtX * watch.yardsAcross > ROW_DOUBT_YARDS)
+            or (doubtY > least and doubtY * watch.yardsDown > ROW_DOUBT_YARDS))
     return x, y, lost
 end
 

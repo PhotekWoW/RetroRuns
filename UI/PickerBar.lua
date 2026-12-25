@@ -321,7 +321,7 @@ local function DrawPiece(texture, parent, art, name, x, y, width, mirror, keepRi
     end
     local leftCoord, rightCoord = left / atlas.width, right / atlas.width
     if mirror then leftCoord, rightCoord = rightCoord, leftCoord end
-    texture:SetTexture(atlas.file)
+    texture:SetTexture(atlas.file .. ".png")
     texture:SetTexCoord(leftCoord, rightCoord, top / atlas.height, (top + height) / atlas.height)
     texture:SetSize(width / artScale, height / artScale)
     texture:ClearAllPoints()
@@ -1108,6 +1108,12 @@ end
 events:SetScript("OnEvent", function()
     if bar:IsShown() and live.hits then Render(live) end
 end)
+
+-- A pet battle hides the bar at once, and its end brings it back.
+local petBattleEvents = CreateFrame("Frame")
+petBattleEvents:RegisterEvent("PET_BATTLE_OPENING_START")
+petBattleEvents:RegisterEvent("PET_BATTLE_CLOSE")
+petBattleEvents:SetScript("OnEvent", function() RR:PickerTick() end)
 
 UI.PickerBar = {
     Show = function(hits)
