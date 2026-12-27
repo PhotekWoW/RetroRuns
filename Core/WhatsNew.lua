@@ -26,6 +26,26 @@
 local RR = RetroRuns
 RR.WhatsNew = {
 {
+    version  = "3.7.4",
+    date     = "2026-12-27",
+    sections = {
+        {
+            heading = "Added",
+            bullets = {
+                "**Atal'Dazar (BfA) is routed.**",
+                "**Tomb of Sargeras warns you not to kill Goroth too fast.** If he dies before Atrigan runs off and the door closes behind him, the way to Demonic Inquisition can stay locked.",
+            },
+        },
+        {
+            heading = "Fixed",
+            bullets = {
+                "**The Underrot's mount is marked \"Mythic only\".** The Picker no longer counts it as missing on Normal or Heroic.",
+                "**Links can't be typed over by accident.** In the pop-ups for Wowhead, bug reports, CurseForge and Discord, the link comes back if you hit a stray key, ready to copy.",
+            },
+        },
+    },
+},
+{
     version  = "3.7.3",
     date     = "2026-12-25",
     sections = {
@@ -133,31 +153,6 @@ RR.WhatsNew = {
                 "**A route path no longer turns gray after a reload when you haven't walked it yet.**",
                 "**The End of Run Summary keeps your kills and loot if you log out for more than half an hour mid-run.**",
                 "**Clicking a route color swatch again closes the color picker.** It keeps the color you picked.",
-            },
-        },
-    },
-},
-{
-    version  = "3.6.3",
-    date     = "2026-12-13",
-    sections = {
-        {
-            heading = "Added",
-            bullets = {
-                "**The MOTHERLODE!! (BfA) is routed.**",
-                "**Custom Picker Art.** The Picker pops up as you approach a legacy instance to let you choose difficulty based on remaining unlocks and lockout state. We're rolling out custom, expansion-themed art for each one. Classic, TBC and WotLK available today.",
-            },
-        },
-        {
-            heading = "Changed",
-            bullets = {
-                "**Picker refinements.** The title plate fits its name, the crest is the RetroRuns letters alone and smaller, the difficulty tabs have more room around their text, and the gem holds still when an instance has only one difficulty.",
-            },
-        },
-        {
-            heading = "Fixed",
-            bullets = {
-                "**The Live Preview in the Picker settings keeps its size when you press Reset Here.**",
             },
         },
     },

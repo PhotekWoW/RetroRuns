@@ -29,7 +29,7 @@
 ## Category-koKR: 던전 및 공격대
 ## Category-itIT: Spedizioni e incursioni
 ## Author: Photek
-## Version: 3.7.3
+## Version: 3.7.4
 ## X-License: All Rights Reserved
 ## SavedVariables: RetroRunsDB, RetroRunsDebug
 ## IconTexture: Interface\AddOns\RetroRuns\Media\Icons\MinimapIcon

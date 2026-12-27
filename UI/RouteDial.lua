@@ -196,7 +196,7 @@ local function ReadRoute(uiMapID)
         if behind[line.segIndex] then
             -- Walked.
         elseif #line.points > 1 then
-            local polyline = { segIndex = line.segIndex }
+            local polyline = { segIndex = line.segIndex, bossRoams = line.bossRoams }
             for index, point in ipairs(line.points) do polyline[index] = point end
             local last = polyline[#polyline]
             if Gap(last[1], last[2], line.dest[1], line.dest[2]) > 1 then
@@ -236,7 +236,7 @@ local function ReadRoute(uiMapID)
                 end
             end
             bossAhead = { icon = bossPoint, lineEnd = last[#last], past = YardsPast(last, bossPoint) or 0,
-                stretch = stretch }
+                stretch = stretch, roams = last.bossRoams }
         end
     end
     if #dueSpots > 0 then spots = dueSpots end
@@ -624,10 +624,12 @@ local function TintArrow(red, green, blue, elapsed)
 end
 
 -- "here" at the boss, "ahead" on the way to it and close, else false. endX,
--- endY is where the stretch being followed ends.
+-- endY is where the stretch being followed ends. A boss that roams the floor
+-- is "here" anywhere on it.
 local function BossNearness(playerX, playerY, endX, endY, yardsLeft)
     local boss, was = state.bossAhead, state.nearBoss
     if not boss or Gap(endX, endY, boss.lineEnd[1], boss.lineEnd[2]) >= 1 then return false end
+    if boss.roams then return "here" end
     local toWalk = yardsLeft - boss.past
     local toBoss = YardsToBoss(boss, playerX, playerY)
     if toBoss <= BOSS_YARDS and toWalk <= BOSS_PATH_YARDS

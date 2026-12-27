@@ -15,6 +15,7 @@ RetroRuns_DungeonData[968] = {
     difficultyModel   = "dungeonTiered",
     availableDifficulties = { 14, 15, 16 },
     patch             = "8.0.1",
+    routedIn          = "3.7.4",
     timewalking       = true,
 
     entrance = {
@@ -104,6 +105,162 @@ RetroRuns_DungeonData[968] = {
                 { id = 158304, slot = "Shoulder", name = "Mantle of Fastidious Machinations", sources = { [14]=94302, [15]=94303, [16]=95579 }, twSource = 287986 },
                 { id = 158323, slot = "Weapon", name = "Soulrender's Fang", sources = { [14]=94328, [15]=94329, [16]=95469 } },
                 { id = 160212, slot = "Wrist", name = "Shadowshroud Vambraces", sources = { [14]=96215, [15]=96216, [16]=96217 } },
+            },
+        },
+    },
+
+    exitNote    = "Backtrack straight to the east to reach the exit.",
+    minExitNote = "Backtrack east to exit",
+
+    routing = {
+        -- 1. Priestess Alun'za (boss 1).
+        {
+            step      = 1,
+            priority  = 1,
+            bossIndex = 1,
+            title     = "Priestess Alun'za",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 934 },
+                    kind    = "path",
+                    note    = "After zoning in, take the stairs on your left and follow the path south, then climb the stairs to the west to reach ^Priestess Alun'za^.",
+                    minNote = "South, up stairs to Alun'za",
+                    points  = {
+                        { 0.748, 0.500 },
+                        { 0.746, 0.515 },
+                        { 0.700, 0.515 },
+                        { 0.690, 0.522 },
+                        { 0.690, 0.585 },
+                        { 0.689, 0.655 },
+                        { 0.687, 0.700 },
+                        { 0.669, 0.713 },
+                        { 0.668, 0.750 },
+                        { 0.668, 0.780 },
+                        { 0.655, 0.782 },
+                        { 0.612, 0.782 },
+                        { 0.585, 0.805 },
+                    },
+                },
+            },
+        },
+        -- 2. Rezan (boss 3), down in the pit.
+        {
+            step      = 2,
+            priority  = 1,
+            bossIndex = 3,
+            title     = "Rezan",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 934 },
+                    kind    = "path",
+                    note    = "After defeating ^Priestess Alun'za^, take the stairs north and click the ^Ancient Switch^ on your right to open the gate. Go through the gate and immediately jump over the ledge to reach ^Rezan^ down below.",
+                    minNote = "North to switch, then down to pits",
+                    points  = {
+                        { 0.548, 0.792 },
+                        { 0.549, 0.628 },
+                        { 0.582, 0.597 },
+                    },
+                },
+                {
+                    -- Noteless, so the leg above keeps the pane.
+                    when        = { mapID = 934 },
+                    kind        = "poi",
+                    poiSize     = 21,
+                    mapLabel    = "Click Switch",
+                    mapLabelPos = "lower-right",
+                    points      = {
+                        { 0.5614, 0.6553 },
+                    },
+                },
+                {
+                    -- He patrols the whole floor.
+                    when      = { mapID = 935 },
+                    kind      = "path",
+                    bossRoams = true,
+                    note      = "^Rezan^ patrols all of the ^Sacrificial Pits^. Find him and engage.",
+                    minNote   = "Find Rezan",
+                    points    = {
+                        { 0.580, 0.757 },
+                        { 0.520, 0.770 },
+                        { 0.475, 0.768 },
+                    },
+                },
+            },
+        },
+        -- 3. Vol'kaal (boss 2).
+        {
+            step      = 3,
+            priority  = 1,
+            bossIndex = 2,
+            title     = "Vol'kaal",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 935 },
+                    kind    = "path",
+                    note    = "After defeating ^Rezan^, take the stairs in the southeast corner back up.",
+                    minNote = "Southeast stairs up",
+                    points  = {
+                        { 0.475, 0.768 },
+                        { 0.520, 0.770 },
+                        { 0.580, 0.757 },
+                        { 0.610, 0.760 },
+                        { 0.635, 0.800 },
+                        { 0.660, 0.842 },
+                    },
+                },
+                {
+                    when    = { mapID = 934 },
+                    kind    = "path",
+                    note    = "At the top of the stairs, follow the ramp back up and cross the bridge west to the middle. Then go north through the open gate and up the stairs to reach ^Vol'kaal^.",
+                    minNote = "Back to middle, north to Vol'kaal",
+                    points  = {
+                        { 0.629, 0.606 },
+                        { 0.640, 0.603 },
+                        { 0.648, 0.580 },
+                        { 0.648, 0.530 },
+                        { 0.647, 0.487 },
+                        { 0.635, 0.487 },
+                        { 0.580, 0.487 },
+                        { 0.549, 0.487 },
+                        { 0.549, 0.440 },
+                        { 0.549, 0.335 },
+                        { 0.549, 0.260 },
+                        { 0.549, 0.226 },
+                        { 0.549, 0.195 },
+                        { 0.549, 0.178 },
+                    },
+                },
+            },
+        },
+        -- 4. Yazma (boss 4).
+        {
+            step      = 4,
+            priority  = 1,
+            bossIndex = 4,
+            title     = "Yazma",
+            requires  = { },
+            segments  = {
+                {
+                    when    = { mapID = 934 },
+                    kind    = "path",
+                    note    = "After defeating ^Vol'kaal^, go back down the stairs south to the middle, then go west up the stairs and around the left side to reach ^Yazma^.",
+                    minNote = "South to middle, west to Yazma",
+                    points  = {
+                        { 0.549, 0.185 },
+                        { 0.549, 0.226 },
+                        { 0.549, 0.260 },
+                        { 0.549, 0.335 },
+                        { 0.549, 0.440 },
+                        { 0.548, 0.485 },
+                        { 0.413, 0.484 },
+                        { 0.413, 0.533 },
+                        { 0.374, 0.533 },
+                        { 0.358, 0.520 },
+                    },
+                },
             },
         },
     },

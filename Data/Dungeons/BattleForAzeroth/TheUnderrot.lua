@@ -106,7 +106,7 @@ RetroRuns_DungeonData[1022] = {
                 { id = 159655, slot = "Two-Hand", name = "Vile Exsanguinator", sources = { [14]=95442, [15]=95505, [16]=95506 } },
             },
             specialLoot = {
-                { id = 160829, kind = "mount", name = "Underrot Crawg Harness" },
+                { id = 160829, kind = "mount", name = "Underrot Crawg Harness", mythicOnly = true },
             },
         },
     },

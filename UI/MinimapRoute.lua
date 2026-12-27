@@ -164,6 +164,7 @@ local function CollectRoute(uiMapID, box)
                     points = polyline, segIndex = segIndex,
                     dest = seg.navPoint and ToWorld(box, seg.navPoint) or polyline[#polyline],
                     skull = seg.endpointKind == "skull",
+                    bossRoams = seg.bossRoams,
                 }
             end
             local done = RR:IsSegMarkerDone(step, seg)

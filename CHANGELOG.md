@@ -2,6 +2,16 @@
 
 All notable changes to RetroRuns are documented here.
 
+## [3.7.4] - 2026-12-27
+
+### Added
+- **Atal'Dazar (BfA) is routed.**
+- **Tomb of Sargeras warns you not to kill Goroth too fast.** If he dies before Atrigan runs off and the door closes behind him, the way to Demonic Inquisition can stay locked.
+
+### Fixed
+- **The Underrot's mount is marked "Mythic only".** The Picker no longer counts it as missing on Normal or Heroic.
+- **Links can't be typed over by accident.** In the pop-ups for Wowhead, bug reports, CurseForge and Discord, the link comes back if you hit a stray key, ready to copy.
+
 ## [3.7.3] - 2026-12-25
 
 ### Added

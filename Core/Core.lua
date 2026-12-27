@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 local ADDON_NAME = "RetroRuns"
-local VERSION    = "3.7.3"
+local VERSION    = "3.7.4"
 
 -------------------------------------------------------------------------------
 -- Namespace
@@ -3898,6 +3898,8 @@ local function GetOrCreateCopyWindow()
     editBox:SetFontObject(GameFontHighlightSmall)
     editBox:SetWidth(scrollFrame:GetWidth())
     editBox:SetScript("OnEscapePressed", function() copyFrame:Hide() end)
+    -- Clients without SetReadOnly keep an editable box.
+    if editBox.SetReadOnly then editBox:SetReadOnly(true) end
     scrollFrame:SetScrollChild(editBox)
 
     selBtn:SetScript("OnClick", function()

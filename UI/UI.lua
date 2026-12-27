@@ -14729,13 +14729,15 @@ function UI.SummonChoiceText(boss)
 end
 
 -- A copy-URL popup: the heading over an EditBox holding data.url, selected
--- for Ctrl+C. preferredIndex 3 sidesteps the RAID_WARNING taint chain.
+-- for Ctrl+C. Typing over the URL puts it back while the popup is shown.
+-- preferredIndex 3 sidesteps the RAID_WARNING taint chain.
 function UI.DefineCopyUrlPopup(key, text)
     StaticPopupDialogs[key] = {
         text         = text,
         button1      = OKAY or RR.L["Okay"],
         hasEditBox   = true,
         editBoxWidth = 280,
+        maxLetters   = 0,
         timeout      = 0,
         whileDead    = true,
         hideOnEscape = true,
@@ -14746,6 +14748,13 @@ function UI.DefineCopyUrlPopup(key, text)
                 eb:SetText((data and data.url) or "")
                 eb:HighlightText()
                 eb:SetFocus()
+            end
+        end,
+        EditBoxOnTextChanged = function(self, data)
+            local url = data and data.url
+            if url and self:GetParent():IsShown() and self:GetText() ~= url then
+                self:SetText(url)
+                self:HighlightText()
             end
         end,
         EditBoxOnEnterPressed = function(self) self:GetParent():Hide() end,

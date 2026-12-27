@@ -834,7 +834,7 @@ RetroRuns_Data[1676] = {
                 {
                     when   = { mapID = 850 },
                     kind    = "path",
-                    note    = "After zoning in, proceed straight ahead to engage ^Goroth^.",
+                    note    = "After zoning in, proceed straight ahead to engage ^Goroth^. Don't kill ^Goroth^ until ^Atrigan^ runs into the next room and the door closes behind him, or the way to ^Demonic Inquisition^ may stay locked.",
                     minNote = "Ahead to Goroth",
                     points  = {
                         { 0.450, 0.893 },
