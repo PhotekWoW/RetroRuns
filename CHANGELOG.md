@@ -2,6 +2,17 @@
 
 All notable changes to RetroRuns are documented here.
 
+## [3.7.5] - 2026-12-30
+
+### Added
+- **Operation: Mechagon (BfA) is routed, hard mode included.** On Mythic, a popup asks if you want to do hard mode and shows what you still need from it. If you do, the route follows HK-8 from boss to boss, and Boss Progress counts the five steps as you finish them.
+- **Mechagon's hard mode rewards are marked.** The Transmog window lists its four helms under Hard Mode, and the Aerial Unit R-21/X mount is tagged "Hard mode only".
+- **Best Time shows "(New!)" when you beat it.**
+
+### Fixed
+- **Last week's run no longer carries over after a reset.** A new run could start with the old one's kills, gold and time in the End of Run Summary.
+- **Zygor's arrow clears when you zone in, even after a reload.** If you reloaded between clicking a plane icon and walking in, the arrow used to stay.
+
 ## [3.7.4] - 2026-12-27
 
 ### Added

@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 local ADDON_NAME = "RetroRuns"
-local VERSION    = "3.7.4"
+local VERSION    = "3.7.5"
 
 -------------------------------------------------------------------------------
 -- Namespace
@@ -1130,6 +1130,42 @@ function RR:CancelNavRoute()
     end
 
     self.state.activeRoute = nil
+end
+
+--- Clears our planner waypoint when the planner brought it back from its own
+--- saved points after a reload. Every title we hand it starts with our name.
+function RR:ClearRestoredZygorRoute()
+    local zgv = _G.ZygorGuidesViewer
+    local pointer = zgv and zgv.Pointer
+    if not pointer then return end
+
+    local function isOurs(point)
+        return type(point) == "table" and type(point.title) == "string"
+            and point.title:find("^RetroRuns") ~= nil
+    end
+
+    if type(pointer.waypoints) == "table" and type(pointer.RemoveWaypoint) == "function" then
+        local restored = {}
+        for _, waypoint in ipairs(pointer.waypoints) do
+            if waypoint.type == "manual" and isOurs(waypoint) then
+                restored[#restored + 1] = waypoint
+            end
+        end
+        for _, waypoint in ipairs(restored) do
+            pointer:RemoveWaypoint(waypoint, "RetroRuns")
+        end
+        if #restored > 0 and type(zgv.ShowWaypoints) == "function" then
+            zgv:ShowWaypoints()
+        end
+    end
+
+    -- A planner still starting up has not read its saved points yet.
+    local saved = zgv.db and zgv.db.char and zgv.db.char.pointsetsmanual
+    if type(saved) == "table" then
+        for index = #saved, 1, -1 do
+            if isOurs(saved[index]) then table.remove(saved, index) end
+        end
+    end
 end
 
 --- Normalize a name for fuzzy matching:
@@ -3060,7 +3096,8 @@ end
 -------------------------------------------------------------------------------
 
 -- The lockoutId for the loaded raid, or nil on a fresh lockout. Changes at
--- every weekly reset, so it keys persisted-progress invalidation.
+-- every weekly reset, so it keys persisted-progress invalidation. The client
+-- keeps listing an expired lockout, with no time left on it; those are passed by.
 function RR:GetCurrentLockoutId()
     if not self.currentRaid then return nil end
     if not self.state.currentDifficultyID then return nil end
@@ -3071,13 +3108,13 @@ function RR:GetCurrentLockoutId()
     local pairLockoutId = nil
     local numSaved = GetNumSavedInstances()
     for i = 1, numSaved do
-        local _, lockoutId, _, difficultyId, _, _, _, isRaid,
+        local _, lockoutId, reset, difficultyId, _, _, _, isRaid,
               _, _, _, _, _, instanceID = GetSavedInstanceInfo(i)
         -- Row type has to match the instance: GetSavedInstanceInfo reports
         -- isRaid=false for a saved dungeon, so a raid-only test made the
         -- persisted store unreachable for every Heroic and Mythic dungeon.
         local wantRaidRow = (self.currentRaid.kind ~= "dungeon")
-        if ((isRaid and true or false) == wantRaidRow)
+        if ((isRaid and true or false) == wantRaidRow) and (reset or 0) > 0
             and instanceID == self.currentRaid.instanceID then
             if difficultyId == self.state.currentDifficultyID then
                 return lockoutId
@@ -3136,10 +3173,10 @@ function RR:HasAnyKillThisLockout()
     local pairHasKill = nil
     local numSaved = GetNumSavedInstances()
     for i = 1, numSaved do
-        local _, _, _, difficultyId, _, _, _, isRaid,
+        local _, _, reset, difficultyId, _, _, _, isRaid,
               _, _, _, encounterProgress, _,
               instanceID = GetSavedInstanceInfo(i)
-        if isRaid and instanceID == self.currentRaid.instanceID then
+        if isRaid and (reset or 0) > 0 and instanceID == self.currentRaid.instanceID then
             if difficultyId == self.state.currentDifficultyID then
                 return (encounterProgress or 0) > 0
             elseif self:SavedRowMatchesActiveLockout(difficultyId) then
@@ -3255,6 +3292,7 @@ function RR:HandleLocationChange()
     if self.state.enteredInstanceID ~= info.instanceID then
         self.state.enteredInstanceID = info.instanceID
         self:CancelNavRoute()
+        self:ClearRestoredZygorRoute()
         self:RestoreZygorArrowWithGuideClosed()
     end
 
@@ -3548,6 +3586,7 @@ function RR:RefreshAll(loading)
         -- Takes down a Prompt Me or summon question left open on the way out.
         if RR.UI and RR.UI.AskCollectedSkip then RR.UI.AskCollectedSkip() end
         if RR.UI and RR.UI.AskSummonChoice then RR.UI.AskSummonChoice() end
+        if RR.UI and RR.UI.AskHardMode then RR.UI.AskHardMode() end
     end
     self:ZoneLog("RefreshAll: calling UI.Update + MapOverlay:Refresh")
     RR.UI.Update()
@@ -4387,9 +4426,10 @@ RR.frame:SetScript("OnEvent", function(_, event, ...)
         RR:ZoneLog(("PEW: isInitialLogin=%s isReloadingUi=%s"):format(
             tostring(isInitialLogin), tostring(isReloadingUi)))
 
-        -- A summon question put off with the [X] or Esc asks again on the
-        -- next arrival.
+        -- A summon or hard mode question put off with the [X] or Esc asks again
+        -- on the next arrival.
         RR.state.summonChoiceLater = nil
+        RR.state.hardModeLater = nil
 
         -- A Focused quest the minimap route still holds comes back.
         RR:ReturnHeldFocus()
@@ -4767,6 +4807,12 @@ RR.frame:SetScript("OnEvent", function(_, event, ...)
             RR.UI.Update()
         end
 
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+        -- A cast can be the click a hard mode step waits for.
+        if RR.currentRaid and RR.currentRaid.followVehicle and RR.state.loadedRaidKey then
+            RR:DetectHardModeClick((select(3, ...)))
+        end
+
     elseif event == "UPDATE_UI_WIDGET" then
         -- A counter widget changed; the gate reads the widget itself.
         if RR.currentRaid and RR.state.loadedRaidKey
@@ -4943,6 +4989,7 @@ RR.frame:RegisterEvent("NEW_TOY_ADDED")
 RR.frame:RegisterEvent("TRANSMOG_COLLECTION_SOURCE_ADDED")
 RR.frame:RegisterEvent("BAG_UPDATE_DELAYED")
 RR.frame:RegisterUnitEvent("UNIT_AURA", "player")
+RR.frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 RR.frame:RegisterEvent("QUEST_TURNED_IN")
 RR.frame:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
 RR.frame:RegisterEvent("UPDATE_UI_WIDGET")
@@ -5017,6 +5064,7 @@ C_Timer.NewTicker(1.0, function()
         -- The layout is re-read every tick until a boss dies on it; its
         -- markers can miss both the load and their update event.
         if RR.currentRaid.layouts then RR:CheckLayout() end
+        if RR.currentRaid.followVehicle then RR:FollowTick() end
 
         -- Scenario-criteria backstop, every fifth tick. SCENARIO_CRITERIA_
         -- UPDATE is the primary path; this bounds how long a missed kill

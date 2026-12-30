@@ -26,6 +26,27 @@
 local RR = RetroRuns
 RR.WhatsNew = {
 {
+    version  = "3.7.5",
+    date     = "2026-12-30",
+    sections = {
+        {
+            heading = "Added",
+            bullets = {
+                "**Operation: Mechagon (BfA) is routed, hard mode included.** On Mythic, a popup asks if you want to do hard mode and shows what you still need from it. If you do, the route follows HK-8 from boss to boss, and Boss Progress counts the five steps as you finish them.",
+                "**Mechagon's hard mode rewards are marked.** The Transmog window lists its four helms under Hard Mode, and the Aerial Unit R-21/X mount is tagged \"Hard mode only\".",
+                "**Best Time shows \"(New!)\" when you beat it.**",
+            },
+        },
+        {
+            heading = "Fixed",
+            bullets = {
+                "**Last week's run no longer carries over after a reset.** A new run could start with the old one's kills, gold and time in the End of Run Summary.",
+                "**Zygor's arrow clears when you zone in, even after a reload.** If you reloaded between clicking a plane icon and walking in, the arrow used to stay.",
+            },
+        },
+    },
+},
+{
     version  = "3.7.4",
     date     = "2026-12-27",
     sections = {
@@ -119,40 +140,6 @@ RR.WhatsNew = {
                 "**Mythic dungeon routes start at the first boss in a new run.** The route used to skip any boss you'd already killed that week, even when it was alive again.",
                 "**Horde directions name the right characters.** On the minimized bar, The Nexus and Siege of Orgrimmar pointed Horde players to Commander Kolurg and Jaina instead of Commander Stoutbeard and Lor'themar.",
                 "**More route notes are translated.** Some faction-specific notes in Siege of Orgrimmar, Trial of the Crusader and The Nexus showed in English in other languages.",
-            },
-        },
-    },
-},
-{
-    version  = "3.7.0",
-    date     = "2026-12-18",
-    sections = {
-        {
-            heading = "Added",
-            bullets = {
-                "**Introducing the Radar.** Route lines on the minimap and a compass to point the way. An entirely new and original method for tracking your location inside instances. Turn it on or off on the new Radar page in Settings. Experimental! Please report issues.\n    - **Minimap Route:** the route draws on your minimap again, in your route colors.\n    - **Radar Dial:** a small compass. The middle arrow is you. Line it up with the outside pointer to point the way. Drag it where you like, or resize it from the corners.\n    - It only works inside instances when solo, and it goes on hold during boss fights.\n    - We drew inspiration from some of the innovation happening in the WoW Forever addon community, then built it our own way.",
-                "**Temple of Sethraliss (BfA) is routed.** The route keeps count of the Eyes of Sethraliss, and each Eye's red ring disappears once it's done.",
-                "**More Custom Picker Art.** Cataclysm and Mists of Pandaria instances now have their own art at their entrances.",
-            },
-        },
-        {
-            heading = "Changed",
-            bullets = {
-                "**Dozens of route markers now sit where you actually need to stand**, most of them in Ulduar, Dragon Soul and the Caverns of Time dungeons. The compass arrow requires things to be a lot more precise!",
-                "**Ulduar's route runs straight to Flame Leviathan.** You no longer need to talk to Brann or wait for the shield to drop.",
-                "**Dragon Soul's route keeps up with you at Wyrmrest Summit.** The portal shows once you're riding Nethestrasz, and Thrall shows once he's ready to talk.",
-                "**Walking back the way you came colors the route again.** The gray trail only shows behind you.",
-                "**The main panel's resize corners light up when your mouse is hovering the panel.** For a better indicator that you can resize the panel in this way.",
-                "**Raids without a SKIP route load right away.** The FULL/SKIP choice only shows when there's a SKIP to pick.",
-            },
-        },
-        {
-            heading = "Fixed",
-            bullets = {
-                "**Each Raid Finder wing is treated as its own run.** It lists only that wing's bosses, no longer says it's resuming a route, and the End of Run Summary counts only that wing.",
-                "**A route path no longer turns gray after a reload when you haven't walked it yet.**",
-                "**The End of Run Summary keeps your kills and loot if you log out for more than half an hour mid-run.**",
-                "**Clicking a route color swatch again closes the color picker.** It keeps the color you picked.",
             },
         },
     },

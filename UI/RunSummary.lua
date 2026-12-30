@@ -121,9 +121,9 @@ local function AddLine(text, indent, width, fontSize)
     return fs
 end
 
--- A label and its value, the value right-aligned to the content's edge;
--- returns the label so a hover can cover the row.
-local function AddPair(label, value)
+-- A label and its value, the value right-aligned to the content's edge, with an
+-- optional tag past it; returns the label so a hover can cover the row.
+local function AddPair(label, value, tag)
     local labelText = AcquireText()
     labelText:SetPoint("TOPLEFT", block, "TOPLEFT", CONTENT_X, cursor)
     labelText:SetWidth(0)
@@ -135,6 +135,13 @@ local function AddPair(label, value)
     valueText:SetWordWrap(false)
     valueText:SetJustifyH("RIGHT")
     valueText:SetText(value)
+    if tag then
+        local tagText = AcquireText()
+        tagText:SetPoint("TOPLEFT", block, "TOPLEFT", UI.BODY_WIDTH - VALUE_INSET + 6, cursor)
+        tagText:SetWidth(0)
+        tagText:SetWordWrap(false)
+        tagText:SetText(tag)
+    end
     cursor = cursor - math.ceil(math.max(labelText:GetStringHeight(), valueText:GetStringHeight()))
         - LINE_GAP
     return labelText
@@ -271,20 +278,22 @@ local function RenderRunStats(raid, record)
         AddPair(RR.L["Run Length:"], Color(VALUE_HEX, SecondsToTime(seconds, false, false, 2)))
     end
 
-    -- The account's fastest clear here: green when this run set it, with the
-    -- holder named when it is another character.
+    -- The account's fastest clear here: green when this run set it, tagged when
+    -- that beat an earlier time, with the holder named when it is another character.
     local best = RR.RunHistory and RR.RunHistory.BestTime(raid,
         record and record.difficultyID or RR.state.currentDifficultyID,
         record and record.wing or RR.RunHistory.CurrentWing())
     if best then
-        local value = Color((best.mine and record and record.newBest) and GREEN_HEX or VALUE_HEX,
+        local setHere = best.mine and record and record.newBest
+        local value = Color(setHere and GREEN_HEX or VALUE_HEX,
             SecondsToTime(best.seconds, false, false, 2))
         if not best.mine then
             local color = best.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[best.class]
             local name = color and color:WrapTextInColorCode(best.name) or best.name
             value = value .. " " .. Color(GRAY_HEX, "(") .. name .. Color(GRAY_HEX, ")")
         end
-        AddPair(RR.L["Best Time:"], value)
+        AddPair(RR.L["Best Time:"], value, setHere and not record.firstTime
+            and Color(PINK_HEX, RR.L["(New!)"]) or nil)
     end
 
     local bucket = RR:FoldDifficulty(raid, RR.state.currentDifficultyID)

@@ -1293,6 +1293,7 @@ function RR:NoteKillSeen(bossIndex)
     if self.state.testMode then return end
     self.state.killsSeen = self.state.killsSeen or {}
     self.state.killsSeen[bossIndex] = true
+    self:NoteFollowKill(bossIndex)
 end
 
 function RR:MarkBossKilled(boss)
@@ -1300,6 +1301,7 @@ function RR:MarkBossKilled(boss)
     self.state.bossesKilled[boss.index] = true
     self.state.bossesKilledViaPairOnly[boss.index] = nil
     self:NoteKillSeen(boss.index)
+    self:NoteHardModeKill(boss.index)
     -- An instance the server does not save carries no other record of this
     -- kill, so it is written down here rather than at a later checkpoint --
     -- the client can stop at any moment.
@@ -1334,6 +1336,7 @@ function RR:ClearBossState()
     wipe(self.state.bossesKilled)
     wipe(self.state.bossesKilledViaPairOnly)
     self.state.killsSeen = nil
+    self.state.follow = nil
     wipe(self.state.bossPartialKills)
     wipe(self.state.bossesSkipped)
     self.state.collectedSkipAnswers = {}
@@ -1660,7 +1663,9 @@ function RR:ComputeNextStep()
             self:OnActiveStepChanged(prevStep, nil)
             return nil
         end
-        local chosen = available[1]
+        local followed, waiting = self:FollowedStep(available)
+        self:ApplyFollowLegs(waiting)
+        local chosen = followed or available[1]
         -- An optional step yields to a later one the player's position
         -- matches. When nothing matches, it keeps the pointer.
         if chosen.optional then
@@ -1696,6 +1701,7 @@ function RR:OnActiveStepChanged(prevStep, newStep)
     -- Ahead of the same-step return: a verdict can land after the step does.
     if RR.UI and RR.UI.AskCollectedSkip then RR.UI.AskCollectedSkip() end
     if RR.UI and RR.UI.AskSummonChoice then RR.UI.AskSummonChoice() end
+    if RR.UI and RR.UI.AskHardMode then RR.UI.AskHardMode() end
     if prevStep == newStep then return end
     if self.state.backtraceLastCurrent then
         wipe(self.state.backtraceLastCurrent)
@@ -2160,6 +2166,15 @@ function RR:GetProgressRows()
         elseif windowState then
             row.countdown = { deadline = windowValue, seconds = math.ceil(windowValue - time()) }
         end
+        if row.cell == "active" then
+            -- Drawn small after the name.
+            local countText, stepText = self:RowCountText(boss), self:HardModeStepText(boss)
+            row.tail = countText and stepText and countText .. "  " .. stepText
+                or countText or stepText
+        end
+        if (row.cell == "active" or row.cell == "killed") and self:HardModeStepDone(boss) then
+            row.hardModeDone = true
+        end
         return row
     end
 
@@ -2597,6 +2612,417 @@ function RR:SummonPieceReminder()
 end
 
 -------------------------------------------------------------------------------
+-- Row counters
+-------------------------------------------------------------------------------
+-- A boss's `rowCount = { label, total, dialog }` counts how often its lines
+-- are heard and shows the count after his name in Boss Progress while he is
+-- the active boss. Kept on the run record.
+
+function RR:DetectRowCount(sender, text)
+    local raid = self.currentRaid
+    if not (raid and raid.bosses and self.DialogHeard) then return end
+    local heard = { npc = sender, text = text }
+    for _, boss in ipairs(raid.bosses) do
+        local counter = boss.rowCount
+        if counter and not self:IsBossKilled(boss.index)
+            and self.DialogHeard(counter.dialog, heard) then
+            local run = self.RunHistory and self.RunHistory.CurrentRun(true)
+            if run then
+                run.rowCounts = run.rowCounts or {}
+                local count = math.min((run.rowCounts[boss.index] or 0) + 1, counter.total)
+                run.rowCounts[boss.index] = count
+                self:ZoneLog(("rowCount: boss %d at %d/%d"):format(boss.index, count, counter.total))
+                if self.RefreshAll then self:RefreshAll() end
+            end
+        end
+    end
+end
+
+-- "Label 1/3" in brand blue, or nil without a counter.
+function RR:RowCountText(boss)
+    local counter = boss.rowCount
+    if not counter then return nil end
+    local run = self.RunHistory and self.RunHistory.CurrentRun(false)
+    local count = run and run.rowCounts and run.rowCounts[boss.index] or 0
+    return ("|cff4dccff%s %d/%d|r"):format(RR.L[counter.label], count, counter.total)
+end
+
+-------------------------------------------------------------------------------
+-- Following a flying boss
+-------------------------------------------------------------------------------
+-- A raid's `followVehicle` names bosses whose order a flying one decides at
+-- one difficulty: the route goes to the boss its moving map icon is over, or
+-- the one `announces` says it is headed for. A step's
+-- `segmentsAfter[bossIndex]` is the way there from the boss killed last (0 at
+-- the start); `segments` is the usual way. `hardModeSegments` replaces it
+-- while no hard mode step was missed.
+
+local FOLLOW_REACH_YARDS    = 60    -- it circles a boss's spot 45 yards out
+local FOLLOW_SETTLE_SECONDS = 15    -- and stays this long, unlike one flying past
+local FOLLOW_WAIT_SECONDS   = 120   -- then the usual order takes over
+local FOLLOW_LOOK_SECONDS   = 10    -- how long the icon gets to appear on arrival
+
+local function IsFollowBoss(spec, bossIndex)
+    return spec.spots[bossIndex] ~= nil
+end
+
+function RR:HardModeSpec()
+    local spec = self.currentRaid and self.currentRaid.followVehicle
+    if not spec or self:FoldDifficulty(self.currentRaid, self.state.currentDifficultyID)
+        ~= spec.difficulty then
+        return nil
+    end
+    return spec
+end
+
+-- The run's answer to the hard mode question: "normal", "hard" or nil.
+function RR:HardModeAnswer()
+    local run = self.RunHistory and self.RunHistory.CurrentRun(false)
+    return run and run.hardModeAnswer
+end
+
+-- The same, unless the player chose the normal route for this run.
+function RR:FollowSpec()
+    local spec = self:HardModeSpec()
+    if spec and self:HardModeAnswer() == "normal" then return nil end
+    return spec
+end
+
+-- True while the run waits to hear whether to do its hard mode: not answered or
+-- put off yet, and none of the followed bosses dead.
+function RR:HardModeQuestion()
+    local spec = self:HardModeSpec()
+    if not spec or self.state.testMode or self.state.inEncounter or self.state.hardModeLater
+        or self:HardModeAnswer()
+        or self.state.loadedRaidKey ~= self:GetRaidContextKey() then
+        return false
+    end
+    for bossIndex in pairs(spec.spots) do
+        if self:IsBossKilled(bossIndex) then return false end
+    end
+    return true
+end
+
+-- "normal" or "hard" holds for the run; "later" (the [X] or Esc) keeps hard mode
+-- on and asks again on the next arrival.
+function RR:AnswerHardMode(answer)
+    self:ZoneLog("hard mode: answered " .. tostring(answer))
+    local run = answer ~= "later" and self.RunHistory and self.RunHistory.CurrentRun(true)
+    if run then
+        run.hardModeAnswer = answer
+    else
+        self.state.hardModeLater = true
+    end
+    self:ComputeNextStep()
+end
+
+-- The boss the icon is over, 0 while it is over none, nil without an icon.
+local function BossUnderIcon(spec)
+    local vehicles = C_PvP and C_PvP.GetBattlefieldVehicles
+        and C_PvP.GetBattlefieldVehicles(spec.mapID)
+    for _, vehicle in ipairs(vehicles or {}) do
+        local x, y = vehicle.x, vehicle.y
+        if x and y and not IsSecret(x) and not IsSecret(y) then
+            for bossIndex, spot in pairs(spec.spots) do
+                local across = (x - spot[1]) * spec.mapYards[1]
+                local down = (y - spot[2]) * spec.mapYards[2]
+                if math.sqrt(across * across + down * down) <= FOLLOW_REACH_YARDS then
+                    return bossIndex
+                end
+            end
+            return 0
+        end
+    end
+    return nil
+end
+
+-- True on arrival while the icon that picks between the bosses left has yet to show.
+function RR:IsDetectingFollow()
+    local spec, follow = self:FollowSpec(), self.state.follow
+    if not spec or self.state.inEncounter or (follow and follow.looked)
+        or self.state.loadedRaidKey ~= self:GetRaidContextKey()
+        or not self:IsHardModeOn() then
+        return false
+    end
+    local openCount = 0
+    for bossIndex in pairs(spec.spots) do
+        if not self:IsBossKilled(bossIndex) then openCount = openCount + 1 end
+    end
+    return openCount > 1
+end
+
+-- Reads the icon once a second and re-picks the step when its boss changes.
+function RR:FollowTick()
+    local spec = self:FollowSpec()
+    if not spec or self.state.inEncounter then return end
+    local now = GetTime()
+    local follow = self.state.follow or {}
+    self.state.follow = follow
+
+    local under = BossUnderIcon(spec)
+    follow.lookSince = follow.lookSince or now
+    if under or now - follow.lookSince >= FOLLOW_LOOK_SECONDS then follow.looked = true end
+    if under then
+        follow.seenAt = now
+    elseif follow.seenAt and now - follow.seenAt < FOLLOW_SETTLE_SECONDS then
+        return
+    end
+    if under ~= follow.under then follow.under, follow.since = under, now end
+
+    -- Where it said it is headed outranks where it is. On arrival the first
+    -- look counts at once.
+    local run = self.RunHistory and self.RunHistory.CurrentRun(false)
+    local arriving = not follow.boss and not (run and run.killOrder)
+    if run and run.followBoss then
+        follow.boss = run.followBoss
+    elseif under and under > 0 and not self:IsBossKilled(under)
+        and (arriving or now - follow.since >= FOLLOW_SETTLE_SECONDS) then
+        follow.boss = under
+    end
+    if follow.waitSince and now - follow.waitSince >= FOLLOW_WAIT_SECONDS then
+        follow.gaveUp = true
+    end
+
+    local key = ("%s:%s:%s:%s"):format(tostring(follow.boss), tostring(under ~= nil),
+        tostring(follow.gaveUp), tostring(follow.looked))
+    if key ~= follow.key then
+        follow.key = key
+        self:ZoneLog(("follow: over boss %s, icon %s%s"):format(tostring(follow.boss),
+            under and "seen" or "not seen", follow.gaveUp and ", done waiting" or ""))
+        self:ComputeNextStep()
+        if self.RefreshAll then self:RefreshAll() end
+    end
+end
+
+-- A line naming where the flying boss is headed, heard outside a fight.
+function RR:DetectFollowLine(sender, text)
+    local spec = self:FollowSpec()
+    if not spec or not spec.announces or not self.DialogHeard then return end
+    for bossIndex, line in pairs(spec.announces) do
+        if not self:IsBossKilled(bossIndex)
+            and self.DialogHeard(line.dialog, { npc = sender, text = text }) then
+            local run = self.RunHistory and self.RunHistory.CurrentRun(true)
+            if not run then return end
+            run.followBoss = bossIndex
+            self:FollowTick()
+            return
+        end
+    end
+end
+
+-- True at the followed difficulty until a boss dies with his hard mode step undone.
+function RR:IsHardModeOn()
+    if not self:FollowSpec() then return false end
+    for _, boss in ipairs(self.currentRaid.bosses) do
+        if self:HardModeStepDone(boss) == false then return false end
+    end
+    return true
+end
+
+-- The words to add under the note while the boss the route is on does not have
+-- the icon over him yet, or nil.
+function RR:FollowReminder()
+    local spec, follow = self:FollowSpec(), self.state.follow
+    local step = self.state.activeStep
+    if not spec or not spec.reminder or not follow or not follow.under or not step
+        or not IsFollowBoss(spec, step.bossIndex) or follow.under == step.bossIndex
+        or not self:IsHardModeOn() then
+        return nil
+    end
+    return RR.L[spec.reminder]
+end
+
+-- Keeps the order the followed bosses fall in, and whether the icon was over
+-- each one, on the run record.
+function RR:NoteFollowKill(bossIndex)
+    local spec = self.currentRaid and self.currentRaid.followVehicle
+    if not spec or not IsFollowBoss(spec, bossIndex) then return end
+    local run = self.RunHistory and self.RunHistory.CurrentRun(true)
+    if not run then return end
+    run.killOrder = run.killOrder or {}
+    for _, killed in ipairs(run.killOrder) do
+        if killed == bossIndex then return end
+    end
+    run.killOrder[#run.killOrder + 1] = bossIndex
+    run.followBoss = nil
+
+    local follow = self.state.follow
+    -- Read again now: it may have come or gone since the pull.
+    local under = self:FollowSpec() and (BossUnderIcon(spec) or follow and follow.under)
+    if under then
+        run.hoverKills = run.hoverKills or {}
+        run.hoverKills[bossIndex] = under == bossIndex
+    end
+    if follow then
+        follow.boss, follow.waitSince, follow.gaveUp, follow.since = nil, nil, nil, GetTime()
+    end
+end
+
+-- True, false, or nil when it was not seen.
+function RR:WasHoverKill(bossIndex)
+    local run = self.RunHistory and self.RunHistory.CurrentRun(false)
+    return run and run.hoverKills and run.hoverKills[bossIndex]
+end
+
+-- The step the icon points to, then whether it is the wait for the icon. Nil
+-- leaves the usual order: no icon, one boss missed, or the wait ran out.
+function RR:FollowedStep(available)
+    local spec, follow = self:FollowSpec(), self.state.follow
+    if not spec or not follow or not follow.under or not self:IsHardModeOn() then
+        return nil
+    end
+    local open, openCount, flyer = nil, 0, nil
+    for _, step in ipairs(available) do
+        if step.bossIndex == spec.flyer then flyer = step end
+        if IsFollowBoss(spec, step.bossIndex) then
+            open, openCount = step, openCount + 1
+            if step.bossIndex == follow.boss then
+                follow.waitSince = nil
+                return step
+            end
+        end
+    end
+    -- One left is the only place it can go.
+    if openCount == 1 then return open end
+    if not open or not flyer or follow.gaveUp then return nil end
+    follow.waitSince = follow.waitSince or GetTime()
+    return flyer, true
+end
+
+-- Points each step at the way in from the boss that fell just before it.
+function RR:ApplyFollowLegs(waiting)
+    local spec = self.currentRaid and self.currentRaid.followVehicle
+    if not spec then return end
+    local run = self.RunHistory and self.RunHistory.CurrentRun(false)
+    local order = run and run.killOrder or {}
+    local anyKilled = false
+    for bossIndex in pairs(spec.spots) do
+        anyKilled = anyKilled or self:IsBossKilled(bossIndex)
+    end
+    local hardMode = self:IsHardModeOn()
+    for _, step in ipairs(self:GetActiveRouting() or {}) do
+        if step.hardModeSegments then
+            step.usualSegments = step.usualSegments or step.segments
+            step.segments = hardMode and step.hardModeSegments or step.usualSegments
+        end
+        if step.segmentsAfter then
+            step.usualSegments = step.usualSegments or step.segments
+            local after = 0
+            for _, killed in ipairs(order) do
+                if killed == step.bossIndex then break end
+                after = killed
+            end
+            local usual = anyKilled and #order == 0
+            step.segments = waiting and step.bossIndex == spec.flyer and spec.waitSegments
+                or not usual and step.segmentsAfter[after] or step.usualSegments
+        end
+    end
+end
+
+-------------------------------------------------------------------------------
+-- Hard mode steps
+-------------------------------------------------------------------------------
+-- A boss's `hardMode = { label, spells, reminder }` shows on his row in Boss
+-- Progress while he is active. `spells` are what the player casts by clicking
+-- the step's object; without them the step is having the flying boss overhead
+-- at the kill.
+
+-- True once done, false once the boss died without it, nil until then or when
+-- the kill was not seen.
+function RR:HardModeStepDone(boss)
+    if not boss.hardMode then return nil end
+    if not boss.hardMode.spells then return self:WasHoverKill(boss.index) end
+    local run = self.RunHistory and self.RunHistory.CurrentRun(false)
+    return run and run.hardModeClicks and run.hardModeClicks[boss.index]
+end
+
+function RR:IsHardModeStepDone(bossIndex)
+    local boss = self:GetBossByIndex(bossIndex)
+    return boss ~= nil and self:HardModeStepDone(boss) == true
+end
+
+-- The player's own cast, checked against the active boss's step; other objects
+-- share some of these spells.
+function RR:DetectHardModeClick(spellID)
+    local step = self:FollowSpec() and self.state.activeStep
+    local boss = step and self:GetBossByIndex(step.bossIndex)
+    if not boss or not boss.hardMode or IsSecret(spellID) or self:HardModeStepDone(boss) then
+        return
+    end
+    for _, clickSpell in ipairs(boss.hardMode.spells or {}) do
+        local run = clickSpell == spellID and self.RunHistory
+            and self.RunHistory.CurrentRun(true)
+        if run then
+            run.hardModeClicks = run.hardModeClicks or {}
+            run.hardModeClicks[boss.index] = true
+            self:ZoneLog(("hard mode: boss %d clicked (%d)"):format(boss.index, spellID))
+            self:AdvanceProgress("hard-mode-step")
+            if self.RefreshAll then self:RefreshAll() end
+            return
+        end
+    end
+end
+
+-- On a kill seen as it happened: a boss whose object was not clicked first has
+-- missed the step.
+function RR:NoteHardModeKill(bossIndex)
+    local boss = not self.state.testMode and self:FollowSpec() and self:GetBossByIndex(bossIndex)
+    if not boss or not boss.hardMode or not boss.hardMode.spells
+        or self:HardModeStepDone(boss) ~= nil then
+        return
+    end
+    local run = self.RunHistory and self.RunHistory.CurrentRun(true)
+    if not run then return end
+    run.hardModeClicks = run.hardModeClicks or {}
+    run.hardModeClicks[bossIndex] = false
+end
+
+-- A boss's hard mode tip, while the run is doing hard mode.
+function RR:HardModeTip(boss)
+    return boss and boss.hardModeTip and self:IsHardModeOn() and boss.hardModeTip or nil
+end
+
+-- The active boss's step for his row: pink, green once done. Nil without one,
+-- or after a miss.
+function RR:HardModeStepText(boss)
+    if not boss.hardMode or not self:IsHardModeOn() then return nil end
+    local color = self:HardModeStepDone(boss) and "00ff00" or "F259C7"
+    return ("|cff%s%s|r"):format(color, RR.L[boss.hardMode.label])
+end
+
+-- "Hard Mode 1/5" for the Boss Progress heading, or that it was missed. Nil
+-- elsewhere, and when a boss died unseen, since the count would be wrong.
+function RR:HardModeHeading()
+    if not self:FollowSpec() then return nil end
+    local done, total, unseen = 0, 0, false
+    for _, boss in ipairs(self.currentRaid.bosses) do
+        if boss.hardMode then
+            total = total + 1
+            local state = self:HardModeStepDone(boss)
+            if state == false then
+                return "|cffff3333" .. RR.L["Hard Mode missed"] .. "|r"
+            end
+            if state then done = done + 1 end
+            unseen = unseen or state == nil and self:IsBossKilled(boss.index)
+        end
+    end
+    if total == 0 or unseen then return nil end
+    return ("|cffF259C7%s|r"):format(RR.L["Hard Mode %d/%d"]:format(done, total))
+end
+
+-- The words to add under the note until the active boss's object is clicked.
+function RR:HardModeReminder()
+    local step = self.state.activeStep
+    local boss = step and self:GetBossByIndex(step.bossIndex)
+    local hardMode = boss and boss.hardMode
+    if not hardMode or not hardMode.spells or not hardMode.reminder
+        or self:HardModeStepDone(boss) ~= nil or not self:IsHardModeOn() then
+        return nil
+    end
+    return RR.L[hardMode.reminder]
+end
+
+-------------------------------------------------------------------------------
 -- Dialog-trigger advancement
 -------------------------------------------------------------------------------
 -- Watches monster yell/say/emote against per-seg
@@ -2642,6 +3068,8 @@ local function DialogTriggerHandler(_, event, ...)
     RR:StartSpawnElimination(sender, text)
     RR:DetectPoolAnnouncement(sender, text)
     RR:DetectSummonWindow(sender, text)
+    RR:DetectRowCount(sender, text)
+    RR:DetectFollowLine(sender, text)
 
     local step = RR.state and RR.state.activeStep
     if not step or not step.segments then
@@ -2685,9 +3113,9 @@ end
 
 function RR:IsPanelAllowed()
     if not self:GetSetting("showPanel") then return false end
-    -- The summon question asked as the run starts holds the route back
-    -- until it is answered, from the moment it is waiting.
-    if self:SummonChoiceQuestion() then return false end
+    -- The summon or hard mode question asked as the run starts holds the route
+    -- back until it is answered, from the moment it is waiting.
+    if self:SummonChoiceQuestion() or self:HardModeQuestion() then return false end
     -- Inside an instance nothing loaded for -- unsupported, or a seasonal
     -- dungeon stood down from -- the panel stays out of the way rather
     -- than opening the idle list over a run.

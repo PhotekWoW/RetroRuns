@@ -214,13 +214,33 @@ local function CurrentSpawnKey()
     local info = RR:GetCurrentInstanceInfo()
     if not info or not info.instanceID then return nil end
     local lastSpawn = RetroRunsDB and RetroRunsDB.instanceLastSpawn
-    return lastSpawn and lastSpawn[CharacterKey() .. ":" .. tostring(info.instanceID)]
+    local key = lastSpawn and lastSpawn[CharacterKey() .. ":" .. tostring(info.instanceID)]
+    -- A key counts only while its instance may still stand.
+    return RR:IsInstanceSlotStanding(key) and key or nil
 end
 
 local function SpawnCreated(spawnKey)
     local history = RetroRunsDB and RetroRunsDB.instanceHistory
     local entry = spawnKey and history and history[spawnKey]
     return entry and entry.create
+end
+
+-- True when a record's lockout has ended and another one is in force.
+local function LockoutReplaced(recordLockoutId, lockoutId)
+    if not (recordLockoutId and lockoutId) or recordLockoutId == lockoutId then return false end
+    for index = 1, GetNumSavedInstances() do
+        local _, rowLockoutId, reset = GetSavedInstanceInfo(index)
+        if rowLockoutId == recordLockoutId and (reset or 0) > 0 then return false end
+    end
+    return true
+end
+
+-- True when the record belongs to the spawn the player is in. A key can come
+-- round again on a later visit, so the spawn must not be newer than the record.
+local function IsSameSpawn(record, spawnKey, lockoutId)
+    return record ~= nil and spawnKey ~= nil and record.spawnKey == spawnKey
+        and (SpawnCreated(spawnKey) or 0) <= (record.touched or record.startedAt or math.huge)
+        and not LockoutReplaced(record.lockoutId, lockoutId)
 end
 
 -- Every special-loot row the instance offers this character, with its boss
@@ -311,6 +331,16 @@ local function FoldInto(kept, fresh)
     kept.clues = kept.clues or fresh.clues
     kept.summonWindows = kept.summonWindows or fresh.summonWindows
     kept.marksDone = kept.marksDone or fresh.marksDone
+    kept.killOrder = kept.killOrder or fresh.killOrder
+    kept.hoverKills = kept.hoverKills or fresh.hoverKills
+    kept.hardModeClicks = kept.hardModeClicks or fresh.hardModeClicks
+    kept.hardModeAnswer = fresh.hardModeAnswer or kept.hardModeAnswer
+    if fresh.rowCounts then
+        kept.rowCounts = kept.rowCounts or {}
+        for bossIndex, count in pairs(fresh.rowCounts) do
+            kept.rowCounts[bossIndex] = (kept.rowCounts[bossIndex] or 0) + count
+        end
+    end
     kept.completedAt = kept.completedAt or fresh.completedAt
     kept.spawnKey = fresh.spawnKey or kept.spawnKey
 end
@@ -338,7 +368,7 @@ function History.CurrentRun(create)
     local lockoutId = RR:GetRunLockoutId()
     local spawnKey = InInstance() and CurrentSpawnKey() or nil
     local newQueue = wing ~= nil and arrived
-    local sameSpawn = record and spawnKey and record.spawnKey == spawnKey
+    local sameSpawn = IsSameSpawn(record, spawnKey, lockoutId)
     if sameSpawn or (record and lockoutId and record.lockoutId == lockoutId and not newQueue) then
         if sameSpawn then arrived = false end
         record.lockoutId = record.lockoutId or lockoutId
@@ -459,6 +489,8 @@ local function RecordBestTime(raid, record)
     local seconds = math.max(0, record.completedAt - record.startedAt)
     local best = History.BestTime(raid, record.difficultyID, record.wing)
     record.newBest = (not best or seconds < best.seconds) or nil
+    -- The first clear on record beat nothing.
+    record.firstTime = not best or nil
     local store = Store()
     local characterKey = CharacterKey()
     store.bestTimes[characterKey] = store.bestTimes[characterKey] or {}

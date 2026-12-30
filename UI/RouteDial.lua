@@ -143,10 +143,15 @@ function RR.RouteDialAim(polylines, spots, playerX, playerY)
     return aimX or fromX, aimY or fromY, left + offRoute, fromX, fromY, nearX, nearY
 end
 
--- Where the journal pins a boss on this floor, as a world point; nil when
--- the boss is not on it.
+-- Where a boss is on this floor, as a world point: his own `mapSpot`, or where
+-- the journal pins him; nil when he is not on it.
 local function BossPoint(uiMapID, bossIndex)
     local boss = bossIndex and RR:GetBossByIndex(bossIndex)
+    local spot = boss and boss.mapSpot
+    if spot and spot.mapID == uiMapID then
+        local floor = state.box
+        return { RR.LocatorMapToWorld(floor.topX, floor.leftY, floor.bottomX, floor.rightY, spot.x, spot.y) }
+    end
     local pins = boss and C_EncounterJournal and C_EncounterJournal.GetEncountersOnMap
         and C_EncounterJournal.GetEncountersOnMap(uiMapID)
     local box = state.box

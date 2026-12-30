@@ -471,6 +471,9 @@ function RR:IsSegGateOpen(stepIndex, seg, segIndex, segments)
     if seg.triggeredBy.clues then
         return self:GetClueCount() >= seg.triggeredBy.clues
     end
+    if seg.triggeredBy.hardModeStep then
+        return self:IsHardModeStepDone(seg.triggeredBy.hardModeStep)
+    end
     return false
 end
 
@@ -1104,6 +1107,17 @@ function RR:TrackInstanceEntry(info)
         local _, classToken = UnitClass("player")
         entry.class = classToken
     end
+end
+
+-- True while a slot's instance may still stand: the player is in it, or left
+-- no longer ago than an empty one is kept.
+function RR:IsInstanceSlotStanding(key)
+    if not key then return false end
+    if key == self.state.instanceSlotKey then return true end
+    local entry = RetroRunsDB and RetroRunsDB.instanceHistory
+        and RetroRunsDB.instanceHistory[key]
+    return entry ~= nil
+        and time() - (entry.last or entry.create or 0) <= INSTANCE_EMPTY_TIMEOUT
 end
 
 -- Leaving an instance, or logging out inside one, stamps its slot.
@@ -1945,8 +1959,10 @@ end
 -- True while a loaded instance with layouts has yet to show which one this
 -- run is: no layout chosen, no boss dead, and either a layout waits on its
 -- room or the map shows no markers or ones naming a layout the route has
--- not switched to yet.
+-- not switched to yet. Also true while a flying boss has yet to show which
+-- boss comes first.
 function RR:IsDetectingLayout()
+    if self:IsDetectingFollow() then return true end
     local raid = self.currentRaid
     if not (raid and raid.layouts)
         or not self.state.loadedRaidKey
@@ -2039,6 +2055,11 @@ local function TriggerMatches(seg, event, eventData)
     -- triggeredBy.clues opens once the run holds that many gossip clues.
     if seg.triggeredBy.clues then
         return RR:GetClueCount() >= seg.triggeredBy.clues
+    end
+
+    -- triggeredBy.hardModeStep opens once that boss's hard mode step is done.
+    if seg.triggeredBy.hardModeStep then
+        return RR:IsHardModeStepDone(seg.triggeredBy.hardModeStep)
     end
 
     -- triggeredBy.vignette counts a map icon left on the seg's map; a dialog
@@ -2219,6 +2240,16 @@ local function ComputeAdvancedProgress(segments, progress, state, event, eventDa
                     then
                         gatePasses = true
                     end
+                elseif event == "hard-mode-step" then
+                    -- The object is clicked where the player stands; its own
+                    -- marker can lie between here and the seg it opens.
+                    for laterIdx = progress + 1, segCount do
+                        local laterSeg = segments[laterIdx]
+                        if laterSeg.triggeredBy and laterSeg.triggeredBy.hardModeStep
+                            and TriggerMatches(laterSeg, event, eventData) then
+                            gatePasses = true
+                        end
+                    end
                 elseif event == "vignette" then
                     -- A map icon leaves where the player stands.
                     local nextSeg = segments[progress + 1]
@@ -2258,6 +2289,7 @@ local function ComputeAdvancedProgress(segments, progress, state, event, eventDa
             and (seg.triggeredBy.dialog or seg.triggeredBy.encounter
                  or seg.triggeredBy.taxi or seg.triggeredBy.vehicle
                  or seg.triggeredBy.cinematic or seg.triggeredBy.quest
+                 or seg.triggeredBy.hardModeStep
                  or seg.triggeredBy.clues)
             and TriggerMatches(seg, event, eventData) or false
         -- A landed counter is proof of the same kind, on record or live.

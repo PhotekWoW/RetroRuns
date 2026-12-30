@@ -2038,6 +2038,12 @@ panel.listHeader:SetJustifyH("LEFT")
 -- Cyan like the other section labels; the template's own color is yellow.
 panel.listHeader:SetTextColor(C_BLUE[1], C_BLUE[2], C_BLUE[3])
 
+-- The hard mode count after the heading, a size smaller; empty elsewhere.
+panel.listCount = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+panel.listCount:SetWidth(BODY_WIDTH * 0.6)
+panel.listCount:SetJustifyH("LEFT")
+panel.listCount:SetWordWrap(false)
+
 -- Pool of Buttons for the expand/collapse toggles in the idle and
 -- run-complete lists. Created lazily, hidden and kept for reuse. Buttons
 -- rather than FontString hyperlinks: hyperlinks lose the first click to the
@@ -2556,6 +2562,8 @@ local function ReleaseProgressListLines()
         fs.cell:Hide()
         fs.cell:ClearAllPoints()
         if fs.clockLabel then fs.clockLabel:Hide() end
+        UI.PlaceTailLabel(panel, fs)
+        UI.PlaceHardModeCheck(panel, fs)
         table.insert(panel.progressListLinePool, fs)
     end
     wipe(panel.progressListLines)
@@ -2636,6 +2644,8 @@ function UI.RenderBossProgressList()
         rowTopPx = rowTopPx + UI.PlaceCellRow(fs, row, geometry, progressFontSize,
             panel.listHeader, "BOTTOMLEFT", -8 - rowTopPx * geometry.unit)
         UI.PlaceClockLabel(panel, fs, row)
+        UI.PlaceTailLabel(panel, fs, row.tail)
+        UI.PlaceHardModeCheck(panel, fs, row.hardModeDone)
         table.insert(panel.progressListLines, fs)
         -- Bounded to the rendered text, not the field width, so the
         -- highlight band stops where the row's name stops.
@@ -2704,7 +2714,8 @@ function UI.PlaceCellRow(line, row, geometry, fontSize, anchor, anchorPoint, off
 end
 
 -- A small label after a row's text, two points under the body: the [Use]
--- (key "useLabel") or a buff's clock ("clockLabel"). Placed, not shown.
+-- (key "useLabel"), a buff's clock ("clockLabel") or a boss's counter and hard
+-- mode step ("tailLabel"). Placed, not shown.
 function UI.RowTailLabel(section, line, key)
     local label = line[key]
     if not label then
@@ -2828,6 +2839,45 @@ function UI.PlaceClockLabel(section, line, row)
     label:SetText(("|cff4dccff%s|r"):format(UI.ClockText(row.countdown.seconds)))
     label:Show()
     UI.StartAuraCountdown(section, label, row.countdown.spellID, row.countdown.deadline)
+end
+
+-- A boss's counter and hard mode step after his name; no text hides it.
+function UI.PlaceTailLabel(section, line, text)
+    line.hasTail = text ~= nil
+    if not text then
+        if line.tailLabel then line.tailLabel:Hide() end
+        return
+    end
+    local label = UI.RowTailLabel(section, line, "tailLabel")
+    label:SetText(text)
+    label:Show()
+end
+
+-- The small pink check once a boss's hard mode step is done, after his name or
+-- the step beside it: the cell's green check, tinted.
+function UI.PlaceHardModeCheck(section, line, done)
+    line.hasHardModeCheck = done == true
+    local check = line.hardModeCheck
+    if not done then
+        if check then check:Hide() end
+        return
+    end
+    if not check then
+        check = UI.SnapToGrid(section:CreateTexture(nil, "OVERLAY"))
+        check:SetTexture(UI.PROGRESS_CELL_ICON.killed.file)
+        check:SetDesaturated(true)
+        check:SetVertexColor(0xF2 / 255, 0x59 / 255, 0xC7 / 255)
+        line.hardModeCheck = check
+    end
+    local size = math.max(8, RR:GetSetting("fontSize", 12) - 2)
+    check:SetSize(size, size)
+    check:ClearAllPoints()
+    if line.hasTail then
+        check:SetPoint("LEFT", line.tailLabel, "RIGHT", 4, 0)
+    else
+        check:SetPoint("LEFT", line, "LEFT", (line:GetStringWidth() or 0) + 5, 0)
+    end
+    check:Show()
 end
 
 -- A main-panel section's cell rows (Achievements, Special Loot) under its
@@ -3837,6 +3887,7 @@ function UI.ApplySettings()
         { panel.encounter.specialLoot.label,  12, "" },
         { panel.transmog.label, 12, "" },
         { panel.listHeader, 12, "OUTLINE" },
+        { panel.listCount,  10, "" },
     }) do
         local fs = target[1]
         fs._bodyBaseSize = math.max(8, target[2] + bump)
@@ -3917,7 +3968,7 @@ local function ApplyBodyVisibility(visible)
         panel.travel, panel.encounter, panel.transmog,
         panel.exitNote, panel.skipReturn, panel.skipNote,
         panel.skipList,
-        panel.listHeader,
+        panel.listHeader, panel.listCount,
         panel.credit, panel.version, panel.whatsNewLabel,
         panel.mapBtn, panel.tmogBtn, panel.achievesBtn,
         panel.skipsBtn, panel.settingsBtn,
@@ -3956,6 +4007,8 @@ local function ApplyBodyVisibility(visible)
         if fs.cell then
             if visible then fs.cell:Show() else fs.cell:Hide() end
         end
+        if fs.tailLabel then fs.tailLabel:SetShown(visible and fs.hasTail) end
+        if fs.hardModeCheck then fs.hardModeCheck:SetShown(visible and fs.hasHardModeCheck) end
     end
     if panel.pillsHover then
         if visible then panel.pillsHover:Show() else panel.pillsHover:Hide() end
@@ -5023,6 +5076,13 @@ function UI.SummonPieceReminder()
     return ("\n\n|cffff8000%s|r"):format(text)
 end
 
+-- The orange line while the route's boss still has a hard mode step to do.
+function UI.FollowReminder()
+    local text = RR.FollowReminder and (RR:FollowReminder() or RR:HardModeReminder())
+    if not text then return "" end
+    return ("\n\n|cffff8000%s|r"):format(text)
+end
+
 local function BuildTravelText(step)
     local prefix = ("|cff%s%s|r "):format(C_LABEL, RR.L["Traveling:"])
     if not step then return prefix .. "|cff888888" .. RR.L["N/A"] .. "|r" end
@@ -5055,6 +5115,7 @@ local function BuildTravelText(step)
         if note then
             return prefix .. UI.FillNoteGlyphs(UI.ApplySkipToken(HighlightNames(note), step))
                 .. RR.SegCountSuffix(seg) .. UI.ClueBlock(seg) .. UI.SummonPieceReminder()
+                .. UI.FollowReminder()
         end
         if step.travelText then
             return prefix
@@ -5076,6 +5137,7 @@ end
 -- A boss has a "custom" note when it's non-empty AND not the
 -- default "Standard Nuke" tip.
 local function HasCustomEncounterNote(boss, step)
+    if RR:HardModeTip(boss) then return true end
     local tip = (boss and boss.soloTip) or (step and step.soloTip) or ""
     if tip == "" or tip == "N/A" then return false end
     if tip:lower() == "standard nuke" then return false end
@@ -5287,6 +5349,10 @@ local function BuildEncounterText(step)
         headerPulsing = true
     else
         local tip = RR.L[(boss and boss.soloTip) or step.soloTip or ""]
+        local hardModeTip = RR:HardModeTip(boss)
+        if hardModeTip then
+            tip = (tip ~= "" and tip .. "\n\n" or "") .. RR.L[hardModeTip]
+        end
         -- {item} names the route's gate item, as it does in a travel note.
         if RR.FillSegItem then tip = RR:FillSegItem({}, tip) end
         tip = UI.ApplySkipToken(HighlightNames(tip), step)
@@ -6015,7 +6081,9 @@ function UI.FormatSpecialRowParts(item)
     -- the name. Spliced inside the kindColor wrapper so the parens
     -- keep the kind's color.
     local kindInner = kindLabel
-    if item.mythicOnly then
+    if item.hardModeOnly then
+        kindInner = kindLabel .. ", |r|cffF259C7" .. RR.L["Hard mode only"] .. "|r|c" .. kindColor
+    elseif item.mythicOnly then
         kindInner = kindLabel .. ", |r|cffF259C7" .. RR.L["Mythic only"] .. "|r|c" .. kindColor
     elseif item.lfrOnly then
         kindInner = kindLabel .. ", |r|cffF259C7" .. RR.L["LFR only"] .. "|r|c" .. kindColor
@@ -6029,8 +6097,6 @@ function UI.FormatSpecialRowParts(item)
         kindInner = kindLabel .. ", |r|cffF259C7" .. RR.L["10 Player only"] .. "|r|c" .. kindColor
     elseif item.size25Only then
         kindInner = kindLabel .. ", |r|cffF259C7" .. RR.L["25 Player only"] .. "|r|c" .. kindColor
-    elseif item.hardModeOnly then
-        kindInner = kindLabel .. ", |r|cffF259C7" .. RR.L["Hard mode only"] .. "|r|c" .. kindColor
     elseif item.normalOnly then
         kindInner = kindLabel .. ", |r|cffF259C7" .. RR.L["Normal only"] .. "|r|c" .. kindColor
     elseif item.heroicMythicOnly then
@@ -13807,12 +13873,14 @@ function UI.Update()
         panel:Hide()
         -- A route held back for the summon question puts the question up.
         if RR:SummonChoiceQuestion() then UI.AskSummonChoice() end
+        if RR:HardModeQuestion() then UI.AskHardMode() end
         return
     end
 
     -- The idle-mode toggle line only belongs to the plain-idle branch
     -- below; every other state hides it before rendering.
     if panel.idleModeLine then panel.idleModeLine.SetShown(false) end
+    panel.listCount:SetText("")
 
     panel:Show()
     UI.ApplySettings()
@@ -14106,6 +14174,10 @@ function UI.Update()
                 panel.listHeader:SetText(RR.L["Boss Progress  |cffffff00[ TEST MODE ]|r"])
             else
                 panel.listHeader:SetText(RR.L["Boss Progress"])
+                panel.listCount:SetText(RR:HardModeHeading() or "")
+                panel.listCount:ClearAllPoints()
+                panel.listCount:SetPoint("LEFT", panel.listHeader, "LEFT",
+                    (panel.listHeader:GetStringWidth() or 0) + 8, 0)
             end
             UI.RenderBossProgressList()
             -- The kill checklist replaces the idle list; release its widgets
@@ -14459,6 +14531,7 @@ function UI._GetOrCreateSkipPrompt()
         GameTooltip:Show()
     end)
     settingsBtn:HookScript("OnLeave", GameTooltip_Hide)
+    prompt.settingsBtn = settingsBtn
 
     -- Closed by the [X] or Esc: a cancel. IsShown stays true when only
     -- UIParent went away (Alt-Z, a cinematic), which is no choice at all.
@@ -14502,7 +14575,8 @@ end
 -- `handlers.question` brings its own (and `handlers.justify` its alignment,
 -- `handlers.width` the frame's width). The question reads in the panel's
 -- body font and size.
--- handlers: onSkip, onKill, onCancel, question, justify, width.
+-- handlers: onSkip, onKill, onCancel, question, justify, width, textWidth, and
+-- for a question that is not about a boss skipWord, killWord and noSettings.
 function UI.ShowSkipPrompt(bossIndex, handlers)
     local prompt = UI._GetOrCreateSkipPrompt()
     UI.HideSkipPrompt()
@@ -14511,6 +14585,11 @@ function UI.ShowSkipPrompt(bossIndex, handlers)
     SetBodyFont(prompt.question, RR:GetSetting("fontSize", 12))
     prompt.question:SetJustifyH((handlers and handlers.justify) or "CENTER")
     prompt:SetWidth((handlers and handlers.width) or 340)
+    prompt.question:SetWidth((handlers and handlers.textWidth) or 300)
+    UI.SetChoiceButtonWord(prompt.skipBtn, (handlers and handlers.skipWord)
+        or UI.BossWord(RR.L["SKIP (boss)"]))
+    UI.SetChoiceButtonWord(prompt.killBtn, (handlers and handlers.killWord) or RR.L["KILL"])
+    prompt.settingsBtn:SetShown(not (handlers and handlers.noSettings))
 
     local boss = RR:GetBossByIndex(bossIndex)
     local bossName = (boss and RR:GetLocalizedBossName(boss)) or RR.L["Unknown"]
@@ -14541,6 +14620,7 @@ function UI.HideSkipPrompt()
     prompt.handlers = nil
     UI._collectedSkipBoss = nil
     UI._summonChoiceBoss = nil
+    UI._hardModeAsked = nil
     prompt:Hide()
 end
 
@@ -14726,6 +14806,91 @@ function UI.SummonChoiceText(boss)
     end
     return (RR.L["Do you want to kill %s?"]):format(coloredName) .. "\n\n"
         .. (RR.L["Collectibles Remaining: %d"]):format(remaining)
+end
+
+-- The question a run with a hard mode starts with. NORMAL or HARD MODE settles
+-- the run; the [X] or Esc leaves hard mode on until the next arrival. The panel
+-- stays down while it waits, and its refresh asks again after combat or Settings.
+function UI.AskHardMode()
+    if not RR:HardModeQuestion() then
+        if UI._hardModeAsked then UI.HideSkipPrompt() end
+        return
+    end
+    -- Asked again while up only when an item that loaded late changes the count.
+    local question = UI.HardModeText()
+    if UI._hardModeAsked == question then return end
+    if not UI._hardModeAsked and UI.IsSkipPromptShown() then return end
+    if InCombatLockdown() or (SettingsPanel and SettingsPanel:IsShown()) then return end
+    UI.ShowSkipPrompt(nil, {
+        question   = question,
+        justify    = "LEFT",
+        width      = 420,
+        textWidth  = 330,
+        skipWord   = RR.L["NORMAL"],
+        killWord   = RR.L["HARD MODE"],
+        noSettings = true,
+        onSkip     = function() UI.AnswerHardMode("normal") end,
+        onKill     = function() UI.AnswerHardMode("hard") end,
+        onCancel   = function() UI.AnswerHardMode("later") end,
+    })
+    UI._hardModeAsked = question
+    if RetroRunsUI then RetroRunsUI:Hide() end
+end
+
+function UI.AnswerHardMode(answer)
+    if not RR:HardModeQuestion() then return end
+    RR:AnswerHardMode(answer)
+    UI.Update()
+    if RetroRunsMapOverlay then RetroRunsMapOverlay:Refresh() end
+end
+
+-- The hard mode question's text: whether to do it, then what only it drops that
+-- is still owed, a line each for looks, special items and achievements. A look
+-- owned from another item still counts, and is called out as shared.
+function UI.HardModeText()
+    local looks, shared, special, achievements = 0, 0, 0, 0
+    local kinds, kindSeen = {}, {}
+    for _, boss in ipairs(RR.currentRaid.bosses) do
+        for _, item in ipairs(boss.loot or {}) do
+            local source = item.hardModeOnly and UI.SourceAt(item, RR:HardModeSpec().difficulty)
+            local state = source and CollectionStateForSource(source, item.id)
+            if state == "missing" or state == "shared" then
+                looks = looks + 1
+                if state == "shared" then shared = shared + 1 end
+            end
+        end
+        for _, item in ipairs(boss.specialLoot or {}) do
+            if item.hardModeOnly and RR:SpecialLootForPlayer(item)
+                and SpecialCollectionStateForItem(item) ~= "collected" then
+                special = special + 1
+                if not kindSeen[item.kind] then
+                    kindSeen[item.kind] = true
+                    kinds[#kinds + 1] = ("|c%s%s|r"):format(SPECIAL_KIND_COLOR[item.kind]
+                        or "ffaaaaaa", SPECIAL_KIND_LABEL[item.kind] or item.kind)
+                end
+            end
+        end
+        for _, achievement in ipairs(boss.achievements or {}) do
+            if achievement.hardModeOnly and not select(4, GetAchievementInfo(achievement.id)) then
+                achievements = achievements + 1
+            end
+        end
+    end
+    local lines = {}
+    -- The orange of the panel's Missing and Shared counts.
+    local function Number(count) return ("|cffff9900%d|r"):format(count) end
+    local function AddLine(count, text, detail)
+        if count == 0 then return end
+        lines[#lines + 1] = "\n    " .. UI.LIST_BULLET .. " "
+            .. text:gsub("%%d", "%%s"):format(Number(count)) .. (detail or "")
+    end
+    AddLine(looks, RR.L["Appearances: %d"], shared > 0
+        and (" (" .. RR.L["Shared"] .. ": " .. Number(shared) .. ")") or nil)
+    AddLine(special, RR.L["Special: %d"], " (" .. table.concat(kinds, ", ") .. ")")
+    AddLine(achievements, RR.L["Achievements: %d"])
+    return RR.L["Do you want to do %s?"]:format("|cffF259C7" .. RR.L["Hard Mode"] .. "|r")
+        .. "\n\n" .. RR.L["Unique Hard Mode Collectibles Remaining:"]
+        .. (#lines > 0 and "\n" .. table.concat(lines) or " |cff00ff00" .. RR.L["None"] .. "|r")
 end
 
 -- A copy-URL popup: the heading over an EditBox holding data.url, selected
