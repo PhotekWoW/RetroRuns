@@ -17,6 +17,7 @@ RetroRuns_DungeonData[1041] = {
     unsavedDifficulties = { 15 },
     patch             = "8.0.1",
     timewalking       = true,
+    routeAfterSeason  = true,
 
     entrance = {
         mapID = 862,

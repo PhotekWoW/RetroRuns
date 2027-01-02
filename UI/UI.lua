@@ -609,17 +609,35 @@ UI.AMBIENT_GLOW_LOW  = 0.45
 UI.AMBIENT_GLOW_PACE = 1.0
 UI.AMBIENT_ART_INSET   = 7         -- past the border's transparent margin
 
--- Which expansion the panel is showing: the loaded instance's, or on the
--- idle list the one section the player has open.
+-- The picture behind the idle list while every section is closed: the live
+-- Timewalking week's, else one at random until the next login or reload.
+-- None before the client has said which week it is.
+function UI.DefaultArtExpansion()
+    local timewalking = RR:GetActiveTimewalkingExpansion()
+    if timewalking and UI.AMBIENT_ART[timewalking] then return timewalking end
+    if not RR:TimewalkingAnswered() then return nil end
+    if not UI.defaultArtExpansion then
+        local expansionNames = {}
+        for expansionName in pairs(UI.AMBIENT_ART) do
+            table.insert(expansionNames, expansionName)
+        end
+        UI.defaultArtExpansion = expansionNames[math.random(#expansionNames)]
+    end
+    return UI.defaultArtExpansion
+end
+
+-- Whose picture the panel shows: the loaded instance's expansion, on the
+-- idle list the open section's, or the default with none open.
 function UI.AmbientArtExpansion()
     local raid = RR.currentRaid
     if raid and raid.expansion then return raid.expansion end
     local expanded = RR.state and RR.state.expandedExpansions
-    if type(expanded) ~= "table" then return nil end
-    for expansionName, isOpen in pairs(expanded) do
-        if isOpen then return expansionName end
+    if type(expanded) == "table" then
+        for expansionName, isOpen in pairs(expanded) do
+            if isOpen then return expansionName end
+        end
     end
-    return nil
+    return UI.DefaultArtExpansion()
 end
 
 function UI.UpdateAmbientArt()
@@ -3267,6 +3285,7 @@ local function AcquirePillHoverFrame()
             return
         end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        local bonusName, bonusText
         -- Timewalking rows carry no lockout model, so this is the whole
         -- tooltip there rather than a line above one.
         if self._timewalking then
@@ -3299,6 +3318,15 @@ local function AcquirePillHoverFrame()
                 GameTooltip:AddLine(
                     (RR.L["%d day(s) remaining"]):format(days), r, g, b, true)
             end
+            -- The bonus event that comes with the week, in the game's words.
+            bonusName, bonusText = RR:GetTimewalkingBonus()
+            if bonusName then
+                GameTooltip:AddLine(" ")
+                GameTooltip:AddLine(bonusName, 1.00, 0.82, 0.00, true)
+                if bonusText then
+                    GameTooltip:AddLine(bonusText, 0.8, 0.8, 0.8, true)
+                end
+            end
         end
         -- The seasonal note takes the slot the Timewalking block takes on
         -- a TW row. The two are not expected to coincide -- a dungeon in
@@ -3311,6 +3339,10 @@ local function AcquirePillHoverFrame()
             GameTooltip:AddLine(
                 UI.CAUTION_GLYPH .. " " .. RR.L["Seasonal M+ Dungeon"],
                 UI.CAUTION_R, UI.CAUTION_G, UI.CAUTION_B, true)
+            GameTooltip:AddLine(self._seasonalWithoutNormal
+                and RR.L["Unable to solo at this time"]
+                or RR.L["Solo runs only available on Normal difficulty at this time"],
+                0.8, 0.8, 0.8, true)
         end
         -- Why the row reads gray. Leads, because that is what the pointer
         -- is asking about; the lockout gloss under it describes the pills.
@@ -3323,8 +3355,13 @@ local function AcquirePillHoverFrame()
             GameTooltip:AddLine(
                 UI.CAUTION_GLYPH .. " " .. RR.L["UNDER DEVELOPMENT"],
                 UI.CAUTION_R, UI.CAUTION_G, UI.CAUTION_B, true)
+            if self._afterSeason then
+                GameTooltip:AddLine(RR.L["Will be added after M+ season ends"],
+                    0.8, 0.8, 0.8, true)
+            end
         end
         if tipInfo then
+            if bonusName then GameTooltip:AddLine(" ") end
             GameTooltip:AddLine(tipInfo.label, 1, 1, 1, true)
             GameTooltip:AddLine(tipInfo.gloss, 0.8, 0.8, 0.8, true)
         elseif #dungeonLines > 0 then
@@ -8471,6 +8508,7 @@ BuildTransmogDetail = function(stepOrCtx)
             name = nameText, tags = tagsText, isTier = isTierRow,
             isBinary = UI.RendersBinary(item),
             isLegendary = IsLegendaryRow(item) or nil,
+            isUpgrade = item.upgrade ~= nil or nil,
             itemID = item.id, carried = carried })
         if item.acquisitionNote then
             -- Rows that share a note (a legendary pair) show it once, under
@@ -10650,11 +10688,11 @@ GetOrCreateTmogWindow = function()
         end
         local maxRowW = 0
         -- Column groups per render list: the tier block and each loot block,
-        -- split where a blank line separates binary rows from strips or
-        -- regular loot from the legendary block.
+        -- split where a blank line separates binary rows from strips, plain
+        -- drops from vendor upgrades, or regular loot from the legendary block.
         for _, rows in ipairs(renderLists) do
             local tierColumns = { indicatorW = 0, nameW = 0 }
-            local lootColumns, lootIsBinary, lootIsLegendary
+            local lootColumns, lootIsBinary, lootIsLegendary, lootIsUpgrade
             local blankSinceItem = false
             for _, row in ipairs(rows) do
                 if row.kind == "blank" or row.kind == "divider" then
@@ -10670,12 +10708,15 @@ GetOrCreateTmogWindow = function()
                     else
                         local isBinary = row.isBinary and true or false
                         local isLegendary = row.isLegendary and true or false
+                        local isUpgrade = row.isUpgrade and true or false
                         if not lootColumns
                            or (blankSinceItem and isBinary ~= lootIsBinary)
-                           or (blankSinceItem and isLegendary ~= lootIsLegendary) then
+                           or (blankSinceItem and isLegendary ~= lootIsLegendary)
+                           or (blankSinceItem and isUpgrade ~= lootIsUpgrade) then
                             lootColumns = { indicatorW = 0, nameW = 0 }
                             lootIsBinary = isBinary
                             lootIsLegendary = isLegendary
+                            lootIsUpgrade = isUpgrade
                         end
                         row.columns = lootColumns
                     end
@@ -13216,6 +13257,8 @@ RefreshIdleList = function()
                     hoverFrame._lockoutInstance = nil
                     hoverFrame._underDevelopment = nil
                     hoverFrame._seasonal = nil
+                    hoverFrame._seasonalWithoutNormal = nil
+                    hoverFrame._afterSeason = nil
                     hoverFrame._timewalking = true
                     hoverFrame._timewalkingDays = twDays
                     table.insert(panel.pillHoverFrames, hoverFrame)
@@ -13326,6 +13369,12 @@ RefreshIdleList = function()
                     (row.raid and RR:IsTimewalkingLive(row.raid)) or nil
                 hoverFrame._seasonal =
                     (row.raid and RR:IsSeasonalDungeon(row.raid)) or nil
+                hoverFrame._seasonalWithoutNormal = (row.raid
+                    and RR:IsSeasonalWithoutNormal(row.raid)) or nil
+                -- An unrouted dungeon held back by the season says so.
+                hoverFrame._afterSeason = (hoverFrame._underDevelopment
+                    and hoverFrame._seasonal
+                    and row.raid.routeAfterSeason) or nil
                 table.insert(panel.pillHoverFrames, hoverFrame)
             end
 

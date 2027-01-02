@@ -138,11 +138,15 @@ local function CollectRoute(uiMapID, box)
     collected.key = stepIndex .. ":" .. uiMapID
     collected.segCount, collected.bossIndex = #step.segments, step.bossIndex
     if not detecting then NoteFinishedMarks(step, uiMapID, box) end
-    -- What the player is past, and where the leg the panel shows ends. A
-    -- step whose segs are alternatives by place has neither.
+    -- What the player is past, where the leg the panel shows ends, and whether
+    -- the Radar sits that leg out. A step whose segs are alternatives by place
+    -- has none of these.
     if not detecting and not step.skipToLocation then
         collected.behind = RR:SegsBehind(step)
-        collected.legEnd = select(2, RR:ShownLeg(step))
+        local legStart, legEnd = RR:ShownLeg(step)
+        local shownSeg = step.segments[legStart]
+        collected.legEnd = legEnd
+        collected.hideRadar = shownSeg and shownSeg.hideRadar
     end
     -- A step drawn one leg at a time has only the leg the panel shows.
     local onlyFrom, onlyTo

@@ -108,6 +108,7 @@ RetroRuns_DungeonData[286] = {
             dungeonEncounterID = 2028,
             achievements       = {
                 { id = 2157, name = "King's Bane", meta = true, soloable = "yes" },
+                { id = 1790, name = "Hail To The King, Baby", soloable = "yes" },
             },
             loot = {
                 { id = 37395, slot = "Chest", name = "Ornamented Plate Regalia", sources = { [14]=17780, [15]=17780 } },

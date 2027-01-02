@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 local ADDON_NAME = "RetroRuns"
-local VERSION    = "3.7.5"
+local VERSION    = "3.7.6"
 
 -------------------------------------------------------------------------------
 -- Namespace
@@ -462,6 +462,12 @@ end
 local timewalkingCache, timewalkingCacheAt = nil, 0
 local TIMEWALKING_CACHE_SECONDS = 30
 
+-- True once the client has said which week is live, or that none is.
+local timewalkingAnswered = false
+function RR:TimewalkingAnswered()
+    return timewalkingAnswered
+end
+
 function RR:GetActiveTimewalkingExpansion()
     local now = GetTime and GetTime() or 0
     if timewalkingCacheAt > 0
@@ -484,6 +490,7 @@ function RR:GetActiveTimewalkingExpansion()
         timewalkingCacheAt = 0
         return nil
     end
+    timewalkingAnswered = true
     for index = 1, total do
         local dungeonID = GetLFGRandomDungeonInfo(index)
         if dungeonID then
@@ -552,13 +559,17 @@ function RR:EventLootCounts(instance)
 end
 
 -- The lock-info push the login paint was missing (LFG_LOCK_INFO_RECEIVED).
--- Re-ask with the cache cleared; repaint only when the answer actually
--- moved, since other addons request this info too and the event re-fires.
+-- Re-ask with the cache cleared; repaint only on the first answer or when
+-- it moved, since other addons request this info too and the event re-fires.
 function RR:RefreshTimewalkingFromLockInfo()
     local previous = timewalkingCache
+    local firstAnswer = not timewalkingAnswered
+    timewalkingAnswered = true
     timewalkingCacheAt = 0
-    if self:GetActiveTimewalkingExpansion() ~= previous
-        and self.UI and self.UI.Update then
+    -- Has the bonus event's text loaded by the first hover.
+    self:GetTimewalkingBonus()
+    local moved = self:GetActiveTimewalkingExpansion() ~= previous
+    if (moved or firstAnswer) and self.UI and self.UI.Update then
         if self.UI.InvalidateIdleListCache then
             self.UI.InvalidateIdleListCache()
         end
@@ -720,6 +731,46 @@ function RR:RefreshTimewalkingEndFromCalendar()
     end
 end
 
+-- The bonus event each expansion's Timewalking week brings, by the buff it
+-- puts on the player.
+RR.TIMEWALKING_BONUS_AURAS = {
+    ["Classic"]                = 452307,
+    ["Burning Crusade"]        = 335148,
+    ["Wrath of the Lich King"] = 335149,
+    ["Cataclysm"]              = 335150,
+    ["Mists of Pandaria"]      = 335151,
+    ["Warlords of Draenor"]    = 335152,
+    ["Legion"]                 = 359082,
+    ["Battle for Azeroth"]     = 1223878,
+    ["Shadowlands"]            = 1256081,
+    ["Dragonflight"]           = 1305981,
+}
+
+-- The running week's bonus event: its name and what it does, or nil without
+-- the buff. Combat and instances keep the last answer from outside them.
+local timewalkingBonusSeen
+function RR:GetTimewalkingBonus()
+    local spellID = self.TIMEWALKING_BONUS_AURAS[self:GetActiveTimewalkingExpansion() or ""]
+    if not (spellID and C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellDescription) then
+        return nil
+    end
+    -- An empty description is asked for and shows on a later hover.
+    local text = C_Spell.GetSpellDescription(spellID)
+    if text then text = strtrim(text) end
+    if text == "" then text = nil end
+    if not text and C_Spell.RequestLoadSpellData then
+        C_Spell.RequestLoadSpellData(spellID)
+    end
+
+    if self:PlayerHasAura(spellID) then
+        timewalkingBonusSeen = spellID
+    elseif not InCombatLockdown() and not IsInInstance() then
+        timewalkingBonusSeen = nil
+    end
+    if timewalkingBonusSeen ~= spellID then return nil end
+    return C_Spell.GetSpellName(spellID), text
+end
+
 -- True when this instance itself offers a Timewalking run, ignoring
 -- whether the week is currently running.
 --
@@ -747,9 +798,8 @@ end
 -- any table we wrote would go stale. GetMapTable returns challenge map
 -- ids, which ChallengeMaps.lua translates to our instance map ids.
 --
--- Seasonal treatment is per DIFFICULTY, not per dungeon: a dungeon in the
--- pool is not soloable at Mythic while its Normal and Heroic are
--- unaffected.
+-- Seasonal treatment is per DIFFICULTY, not per dungeon: Heroic and Mythic
+-- go up to current level while Normal stays as it was.
 function RR:IsSeasonalDungeon(instance)
     if not instance or instance.kind ~= "dungeon" then return false end
     if not (C_ChallengeMode and C_ChallengeMode.GetMapTable) then return false end
@@ -762,6 +812,16 @@ function RR:IsSeasonalDungeon(instance)
         end
     end
     return false
+end
+
+-- True for a dungeon in the current Mythic+ pool with no Normal, the one
+-- difficulty the season leaves at its old level.
+function RR:IsSeasonalWithoutNormal(instance)
+    if not self:IsSeasonalDungeon(instance) then return false end
+    for _, bucket in ipairs(self:GetDisplayBuckets(instance)) do
+        if bucket == 14 then return false end
+    end
+    return true
 end
 
 -- A dungeon in the current Mythic+ pool, entered at Heroic, Mythic or

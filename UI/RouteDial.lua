@@ -190,11 +190,12 @@ end
 -- player is past or done with is kept, and a later leg's spots wait while the
 -- leg the panel shows, or one before it, has its own. Third, when one of them
 -- leads to the boss: the boss's map icon, where that line ends, how far it runs
--- on past the icon, and the stretch added to reach a near one.
+-- on past the icon, and the stretch added to reach a near one. Nothing at all
+-- on a leg the Radar sits out.
 local function ReadRoute(uiMapID)
     local polylines, spots, dueSpots = {}, {}, {}
     local collected = state.box and private.CollectRoute(uiMapID, state.box)
-    if not collected then return polylines, spots end
+    if not collected or collected.hideRadar then return polylines, spots end
     local behind = collected.behind or {}
     local legEnd = collected.legEnd or math.huge
     for _, line in ipairs(collected.lines) do

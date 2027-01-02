@@ -2,6 +2,19 @@
 
 All notable changes to RetroRuns are documented here.
 
+## [3.7.6] - 2027-01-02
+
+### Added
+- **Theater of Pain (Shadowlands) is routed.**
+- **More Custom Picker Art.** Warlords of Draenor, Shadowlands and Dragonflight instances now have their own art at their entrances. That completes the set, Classic through Dragonflight.
+- **The Timewalking hourglass tells you about the week's bonus event.** Hover it to see the event's name and what it gives, such as 50% more Burning Crusade reputation.
+- **The main panel has a picture even when every expansion is closed.** During a Timewalking week it's that week's expansion. The rest of the time it's a random one, picked each time you log in.
+- **Hover a dungeon in the current Mythic+ season to see if you can solo it.** The tooltip says when only Normal can be run solo, or when none of its difficulties can.
+- **Utgarde Pinnacle lists Hail To The King, Baby under King Ymiron.** This holiday achievement was missing from the list.
+
+### Fixed
+- **Sunwell Plateau's plain drops line up with the tier row in the Transmog window.**
+
 ## [3.7.5] - 2026-12-30
 
 ### Added

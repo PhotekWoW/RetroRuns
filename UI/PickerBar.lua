@@ -171,6 +171,22 @@ local ART_SETS = {
         plateBeam  = { "plate", 629, 190, 299, 36 },
         plateSword = { "plate", 0, 192, 384, 84 },
     }, { plate = { 1024, 512 } }),
+    ["Warlords of Draenor"] = ArtSet("-WoD", {
+        plateTitleTop = 46, plateLineBottom = 150,
+        wingRunStart = 237, wingRunEnd = 303,
+        capInset = 204, tabTop = 39, selRaise = 1, gemTop = -50,
+        swordY = -58, swordTuck = 22,
+    }, {
+        barCap      = { "bar", 0, 0, 224, 250 },
+        barCapRight = { "bar", 228, 0, 224, 250 },
+        barBand     = { "bar", 456, 0, 472, 250 },
+        plainBand   = { "tabs", 70, 0, 198, 170 },
+        selEnd      = { "tabs", 414, 0, 130, 176 },
+        selBand     = { "tabs", 548, 0, 86, 176 },
+        gem         = { "tabs", 862, 0, 85, 85 },
+        plateWing   = { "plate", 0, 0, 331, 175 },
+        plateSword  = { "plate", 0, 179, 328, 182 },
+    }, { bar = { 1024, 256 }, plate = { 1024, 512 } }),
     ["Battle for Azeroth"] = ArtSet("-BfA", {
         crestAbove = 67, plateTitleTop = 48, plateLineBottom = 152,
         wingRunStart = 278, wingRunEnd = 334,
@@ -207,6 +223,39 @@ local ART_SETS = {
         plateBeam   = { "plate", 629, 0, 321, 32 },
         plateSword  = { "plate", 0, 186, 338, 36 },
     }, { bar = { 1024, 256 } }),
+    ["Shadowlands"] = ArtSet("-SL", {
+        crestAbove = 66, plateTitleTop = 49, plateLineBottom = 159,
+        wingRunStart = 243, wingRunEnd = 315,
+        plateToBar = 8, capInset = 256, selRaise = 33, gemTop = -25,
+        swordY = -58, swordTuck = 30,
+    }, {
+        barCap      = { "bar", 0, 0, 246, 256 },
+        barCapRight = { "bar", 250, 0, 246, 256 },
+        barBand     = { "bar", 500, 0, 431, 256 },
+        plainBand   = { "tabs", 70, 0, 198, 170 },
+        selEnd      = { "tabs", 414, 0, 130, 210 },
+        selBand     = { "tabs", 548, 0, 86, 210 },
+        gem         = { "tabs", 862, 0, 87, 94 },
+        plateWing   = { "plate", 0, 0, 339, 182 },
+        plateBand   = { "plate", 369, 0, 256, 182 },
+        plateSword  = { "plate", 0, 186, 371, 182 },
+    }, { bar = { 1024, 256 }, plate = { 1024, 512 } }),
+    ["Dragonflight"] = ArtSet("-DF", {
+        plateTitleTop = 45, plateLineBottom = 148,
+        wingRunStart = 243, wingRunEnd = 309,
+        capInset = 204, tabTop = 36, selRaise = 33, gemTop = -21,
+        swordY = -40, swordTuck = 26,
+    }, {
+        barCap      = { "bar", 0, 0, 224, 250 },
+        barCapRight = { "bar", 228, 0, 224, 250 },
+        barBand     = { "bar", 456, 0, 472, 250 },
+        plainBand   = { "tabs", 70, 0, 198, 170 },
+        selEnd      = { "tabs", 414, 0, 130, 210 },
+        selBand     = { "tabs", 548, 0, 86, 210 },
+        gem         = { "tabs", 862, 0, 64, 90 },
+        plateWing   = { "plate", 0, 0, 337, 175 },
+        plateSword  = { "plate", 0, 179, 356, 181 },
+    }, { bar = { 1024, 256 }, plate = { 1024, 512 } }),
 }
 local SELECT_FADE = 0.25
 local GEM_LOW_ALPHA, GEM_HALF_PERIOD = 0.35, 1.4

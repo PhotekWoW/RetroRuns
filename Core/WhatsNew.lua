@@ -26,6 +26,29 @@
 local RR = RetroRuns
 RR.WhatsNew = {
 {
+    version  = "3.7.6",
+    date     = "2027-01-02",
+    sections = {
+        {
+            heading = "Added",
+            bullets = {
+                "**Theater of Pain (Shadowlands) is routed.**",
+                "**More Custom Picker Art.** Warlords of Draenor, Shadowlands and Dragonflight instances now have their own art at their entrances. That completes the set, Classic through Dragonflight.",
+                "**The Timewalking hourglass tells you about the week's bonus event.** Hover it to see the event's name and what it gives, such as 50% more Burning Crusade reputation.",
+                "**The main panel has a picture even when every expansion is closed.** During a Timewalking week it's that week's expansion. The rest of the time it's a random one, picked each time you log in.",
+                "**Hover a dungeon in the current Mythic+ season to see if you can solo it.** The tooltip says when only Normal can be run solo, or when none of its difficulties can.",
+                "**Utgarde Pinnacle lists Hail To The King, Baby under King Ymiron.** This holiday achievement was missing from the list.",
+            },
+        },
+        {
+            heading = "Fixed",
+            bullets = {
+                "**Sunwell Plateau's plain drops line up with the tier row in the Transmog window.**",
+            },
+        },
+    },
+},
+{
     version  = "3.7.5",
     date     = "2026-12-30",
     sections = {
@@ -117,29 +140,6 @@ RR.WhatsNew = {
             heading = "Fixed",
             bullets = {
                 "**Reloading no longer sends you back to a boss you already killed.** This could happen when the game's own lockout lost track of a kill. The route now remembers it until that lockout resets.",
-            },
-        },
-    },
-},
-{
-    version  = "3.7.1",
-    date     = "2026-12-19",
-    sections = {
-        {
-            heading = "Added",
-            bullets = {
-                "**Siege of Boralus (BfA) is routed, for both factions.**",
-                "**The Radar shows a skull as you close in on a boss.** It takes the middle arrow's place, with a pulsing red outline.",
-                "**Boss Progress marks bosses you've already looted.** In most Mythic dungeons, a new run brings every boss back. Any that won't drop loot for you again until the reset are tagged \"(looted)\".",
-            },
-        },
-        {
-            heading = "Fixed",
-            bullets = {
-                "**Zygor no longer gets stuck loading at login.** This could happen after you clicked one of our plane icons with the Zygor window closed.",
-                "**Mythic dungeon routes start at the first boss in a new run.** The route used to skip any boss you'd already killed that week, even when it was alive again.",
-                "**Horde directions name the right characters.** On the minimized bar, The Nexus and Siege of Orgrimmar pointed Horde players to Commander Kolurg and Jaina instead of Commander Stoutbeard and Lor'themar.",
-                "**More route notes are translated.** Some faction-specific notes in Siege of Orgrimmar, Trial of the Crusader and The Nexus showed in English in other languages.",
             },
         },
     },
